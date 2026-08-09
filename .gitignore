@@ -1,0 +1,14 @@
+# node modules
+node_modules/
+
+# manejo de errores y logs de winston
+error.log
+combined.log
+*.log
+
+# macOS
+DS_Store
+
+# envs
+.env
+.env.production
