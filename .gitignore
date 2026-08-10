@@ -6,6 +6,9 @@ error.log
 combined.log
 *.log
 
+# coverage
+coverage/
+
 # macOS
 DS_Store
 
