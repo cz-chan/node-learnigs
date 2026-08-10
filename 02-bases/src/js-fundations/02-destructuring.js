@@ -8,3 +8,7 @@ const characters = [ 'FLASH', 'BATMAN', 'SUPERMAN' ]
 const [ , , superman ] = characters
 // console.log( superman );
 
+module.exports = {
+  characters,
+  superman
+}

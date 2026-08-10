@@ -48,19 +48,34 @@ const getPokemonByIDForm3 = ( id ) => {
 // forma moderna: async/await
 const getPokemonByIDForm4 = async ( id ) => {
 
-  const url = `https://pokeapi.co/api/v2/pokemon/${ id }`
+  // const url = `https://pokeapi.co/api/v2/pokemon/${ id }`
 
 
-  const resp = await fetch( url ) // código bloqueante
-  const pokemon = await resp.json()
-  // const name = await pokemon.name
+  // const resp = await fetch( url ) // código bloqueante
+  // const pokemon = await resp.json()
+  // // const name = await pokemon.name
 
-  // si quiero lanzar un error aquí sería:
+  // // si quiero lanzar un error aquí sería:
 
-  // y lo recojo en el app.js o donde esté llamándolo con el trycatch
+  // // y lo recojo en el app.js o donde esté llamándolo con el trycatch
 
-  console.log( pokemon.name )
+  // // console.log( pokemon.name )
+  // return pokemon.name
 
+  /**
+   * el siguiente código lo estoy creando para poder pasar los errores en lso tests.
+   */
+  try {
+    const url = `https://pokeapi.co/api/v2/pokemon/${ id }`
+
+
+    const resp = await fetch( url ) // código bloqueante
+    const pokemon = await resp.json()
+    return pokemon.name;
+  } catch ( error ) {
+    throw new Error( `Pokemon with id ${ id } does not exist.` )
+    // throw ( `Pokemon with id ${ id } does not exist.` )
+  }
 }
 
 module.exports = {
