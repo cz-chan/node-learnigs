@@ -1,6 +1,6 @@
 {
 	"include": ["src/**/*", "tests/**/*", "jest.config.ts"],
-	// "exclude": ["node_modules", "**/*.spec.ts", "**/*.test.ts"],
+	"exclude": ["node_modules"],
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "Node16",
@@ -12,7 +12,15 @@
 		"forceConsistentCasingInFileNames": true,
 		"strict": true,
 		"skipLibCheck": true,
-		"rootDir": ".",
+		// "rootDir": ".", // comento esto pq al estar buscando archivos fuera de mi carpeta 04-testing y estoy subiendo en el arbol de archivos, necesito un rootDir distinto al "." que sería buscar donde mismo me encuentro
+		"allowJs": true,
+		// esto hace que pueda testear archivos .js (porque estoy usando TS en Jest) aunque no
+		// sería la buena práctica ya que debería evaluar archivos .ts siempre cuando uso Jest en TS.
+		// otra forma de solucionar esto sería añadir en la carpeta 02-bases, alado de cada uno de los
+		// archivos un `nombre_archivo.d.ts` que me dice los tipos de los archivos que voy a exportar
+		// (por ejemplo, para el 01-template.js sería un archivo 01-template.d.ts que contendría
+		// `export const emailTemplate: string;`) u otra solución sería pasar el 02-bases todo a TS
+		"rootDir": "..",
 		"outDir": "dist"
 	}
 }

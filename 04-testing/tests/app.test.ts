@@ -2,8 +2,8 @@
 describe("Test in the app file", () => {
 	it("should be 19", () => {
 		// 1. ARRANGE
-		const numA: number = 9;
-		const numbB: number = 10;
+		const numA: number = 10;
+		const numbB: number = 9;
 
 		// 2. ACT
 		const result = numA + numbB;
