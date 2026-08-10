@@ -12,9 +12,12 @@
 
 	lectura adicional: https://bobbyhadz.com/blog/typescript-exclude-test-files-from-compilation
 
-	Alternativa si quisiera que tsc también revisara los tests (necesita rootDir: ".."):
+	Alternativa si quisiera que tsc también revisara los tests (necesita rootDir: ".."
+	Y quitar los *.test.ts del exclude de abajo, porque exclude gana sobre include):
 	*/
 	// "include": ["src/**/*", "tests/**/*", "jest.config.ts"],
+	// el exclude de los tests es redundante con el include actual, pero lo dejo como red de
+	// seguridad: si algún día amplío el include, los tests siguen sin colarse en dist/
 	"exclude": ["node_modules", "**/*.spec.ts", "**/*.test.ts"],
 	"compilerOptions": {
 		"target": "ES2022",
