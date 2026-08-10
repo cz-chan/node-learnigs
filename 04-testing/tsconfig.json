@@ -36,14 +36,20 @@
 		"forceConsistentCasingInFileNames": true,
 		"strict": true,
 		"skipLibCheck": true,
-		// "rootDir": ".", // comento esto pq al estar buscando archivos fuera de mi carpeta 04-testing y estoy subiendo en el arbol de archivos, necesito un rootDir distinto al "." que sería buscar donde mismo me encuentro
+		// permite IMPORTAR archivos .js desde TS (mis tests tiran de 02-bases, que es JS puro).
+		// OJO: allowJs NO typechequea ese JS, solo lo deja entrar; todo lo que venga de ahí es
+		// prácticamente `any`. Alternativas mejores, de menos a más trabajo:
+		//   1. "checkJs": true + JSDoc en 02-bases (barato, y ya chequea de verdad)
+		//   2. un `nombre_archivo.d.ts` al lado de cada .js con sus tipos
+		//      (p.ej. 01-template.d.ts -> `export const emailTemplate: string;`)
+		//   3. migrar 02-bases entero a TS (lo ideal, pero es el curso de JS)
 		"allowJs": true,
-		// esto hace que pueda testear archivos .js (porque estoy usando TS en Jest) aunque no
-		// sería la buena práctica ya que debería evaluar archivos .ts siempre cuando uso Jest en TS.
-		// otra forma de solucionar esto sería añadir en la carpeta 02-bases, alado de cada uno de los
-		// archivos un `nombre_archivo.d.ts` que me dice los tipos de los archivos que voy a exportar
-		// (por ejemplo, para el 01-template.js sería un archivo 01-template.d.ts que contendría
-		// `export const emailTemplate: string;`) u otra solución sería pasar el 02-bases todo a TS
+		// rootDir debe ser el ancestro común de TODOS los archivos de entrada.
+		// Con el include actual (solo src/) bastaría ".", pero lo dejo en ".." porque en cuanto
+		// incluya los tests, estos importan de ../../02-bases y "." petaría (TS6059).
+		// Contrapartida: al emitir, dist/ replica la ruta desde .. -> dist/04-testing/src/...
+		// A ts-jest esto le da igual: transpila en memoria, no emite a disco.
+		// "rootDir": ".",
 		"rootDir": "..",
 		"outDir": "dist"
 	}
