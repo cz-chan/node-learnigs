@@ -34,11 +34,11 @@ const logger = winston.createLogger( {
 //   } ) );
 // }
 
-module.exports =
+module.exports = {
   // exporto por defecto una factory function que me sirve tanto para detectar el servicio como para 
   // crear los logs (estos últimos son los que me crea el winston pero el servicio es lo que quiero 
   // recibir y lo que yo creo como factory function que me sirve como un extra )
-  function buildLogger ( service ) {
+  buildLogger ( service ) {
     return {
       // es buena práctica y útil tener una forma de saber CUÁNDO sucedieron las cosas, una fecha
       log: ( message ) => {
@@ -55,4 +55,6 @@ module.exports =
       }
     }
 
-  }
+  },
+  logger
+}

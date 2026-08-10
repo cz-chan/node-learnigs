@@ -16,7 +16,19 @@ const httpWithAxios = {
     } catch ( error ) {
       console.error( error );
     }
-  }
+  },
+  post: async ( url, body ) => {
+    // throw new Error( 'Not implemented' ); // commented for testing
+    throw ( 'Not implemented' );
+  },
+  put: async ( url, body ) => {
+    // throw new Error( 'Not implemented' ); // commented for testing
+    throw ( 'Not implemented' );
+  },
+  delete: async ( url ) => {
+    // throw new Error( 'Not implemented' ); // commented for testing
+    throw ( 'Not implemented' );
+  },
 }
 
 module.exports = {

@@ -1,12 +1,33 @@
 {
-	"include": ["src/**/*", "tests/**/*", "jest.config.ts"],
-	"exclude": ["node_modules"],
+	"include": ["src/**/*"],
+	/**
+	Solo incluyo src/ para que los .test.ts NO acaben emitidos en dist/: el build debe
+	llevar únicamente código de producción.
+
+	OJO, dos consecuencias:
+	1. `tsc --noEmit` NO typechequea los tests. El único chequeo de tipos de los tests
+	   pasa por ts-jest al ejecutarlos.
+	2. "que no haya build si fallan los tests" NO lo da este fichero, es cosa del script:
+	   "build": "jest && tsc"  (todavía no lo tengo en package.json).
+
+	lectura adicional: https://bobbyhadz.com/blog/typescript-exclude-test-files-from-compilation
+
+	Alternativa si quisiera que tsc también revisara los tests (necesita rootDir: ".."):
+	*/
+	// "include": ["src/**/*", "tests/**/*", "jest.config.ts"],
+	"exclude": ["node_modules", "**/*.spec.ts", "**/*.test.ts"],
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "Node16",
 		"moduleResolution": "Node16",
+		// cada fichero se transpila por separado (que es como trabaja ts-jest), así que el
+		// compilador no puede saber si un import es un tipo o un valor -> obliga a usar
+		// `import type` / `export type` para lo que sean solo tipos.
 		"isolatedModules": true,
 		"lib": ["ES2022"],
+		// "jest" aquí puede parecer una contradicción con el include de arriba (los tests no
+		// están incluidos), pero hace falta porque ts-jest lee ESTE mismo tsconfig al compilar
+		// los tests: sin él, describe/it/expect no existirían para TS.
 		"types": ["node", "jest"],
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,

@@ -12,7 +12,17 @@ const httpClientPlugin = {
     const response = await fetch( url )
     const data = await response.json()
     return data;
-  }
+  },
+
+  post: async ( url, body ) => {
+    throw new Error( 'Not implemented' );
+  },
+  put: async ( url, body ) => {
+    throw new Error( 'Not implemented' );
+  },
+  delete: async ( url ) => {
+    throw new Error( 'Not implemented' );
+  },
 }
 
 module.exports = {
