@@ -16,8 +16,17 @@ const ENCODINGS = [
 	"hex",
 ] as const satisfies readonly BufferEncoding[];
 
-// tiene un await pq es una promesa
-export const yarg = await yargs(process.argv)
+/**
+ * hideBin() es básicamente process.argv.slice(2): quita el binario de node y la ruta
+ * del script, dejando SOLO lo que el usuario escribe en la CLI.
+ *
+ * process.argv -> ['/usr/bin/node', '/ruta/app.js', '-b', '5', '-s']
+ * hideBin(...) -> ['-b', '5', '-s']
+ *
+ * Si le pasas el array a mano (yargs(process.argv)) yargs NO recorta nada y mete
+ * 'node' + la ruta del script dentro de argv._ como posicionales basura.
+ */
+export const yarg = yargs(hideBin(process.argv))
 	.option("b", {
 		/**
 		 * la 'b' o cualquier cosa que pongas como option al inicio, serán las banderas que se puedan
@@ -97,4 +106,14 @@ export const yarg = await yargs(process.argv)
 			return true;
 		},
 	)
-	.parseAsync();
+	/**
+	 * parseSync() devuelve el objeto argv YA resuelto (no una promesa), así que quien
+	 * importe `yarg` puede destructurarlo directamente sin await.
+	 *
+	 * parseAsync() devuelve siempre Promise<argv> y obligaría a un top-level await aquí
+	 * (o a un await en cada importador). Solo hace falta si algún check/coerce/middleware
+	 * o handler de comando es asíncrono. El .check() de arriba es síncrono -> parseSync.
+	 *
+	 * Ojo: parseSync() lanza error si detecta que algo de la cadena devolvió una promesa.
+	 */
+	.parseSync();
