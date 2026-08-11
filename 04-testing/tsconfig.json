@@ -1,24 +1,22 @@
 {
-	"include": ["src/**/*"],
-	/**
-	Solo incluyo src/ para que los .test.ts NO acaben emitidos en dist/: el build debe
-	llevar únicamente código de producción.
-
-	OJO, dos consecuencias:
-	1. `tsc --noEmit` NO typechequea los tests. El único chequeo de tipos de los tests
-	   pasa por ts-jest al ejecutarlos.
-	2. "que no haya build si fallan los tests" NO lo da este fichero, es cosa del script:
-	   "build": "jest && tsc"  (todavía no lo tengo en package.json).
-
-	lectura adicional: https://bobbyhadz.com/blog/typescript-exclude-test-files-from-compilation
-
-	Alternativa si quisiera que tsc también revisara los tests (necesita rootDir: ".."
-	Y quitar los *.test.ts del exclude de abajo, porque exclude gana sobre include):
-	*/
-	// "include": ["src/**/*", "tests/**/*", "jest.config.ts"],
-	// el exclude de los tests es redundante con el include actual, pero lo dejo como red de
-	// seguridad: si algún día amplío el include, los tests siguen sin colarse en dist/
-	"exclude": ["node_modules", "**/*.spec.ts", "**/*.test.ts"],
+	// Visit https://aka.ms/tsconfig to read more about this file
+	// "exclude" solo filtra lo que "include" ya ha recogido; NO impide que un archivo entre al
+	// proyecto si otro lo importa. Por eso aquí basta con quitar del barrido lo que no es código
+	// fuente mío: dependencias y la salida del build (si no, tsc typechequearía dist/ y avisaría
+	// de "sobrescribo mi propio input").
+	"exclude": ["node_modules", "dist"],
+	// "include" define QUÉ archivos forman el proyecto. Es también lo que mira el TS server del
+	// editor: un archivo fuera de aquí NO hereda estas compilerOptions (acaba en un "inferred
+	// project" con la config por defecto) y por eso salían errores tipo "no encuentro jest".
+	// -> los tests DEBEN estar incluidos, aunque ts-jest/Node los transpilen aparte.
+	// Qué añadir aquí según crezca el proyecto:
+	//   - "test/**/*.ts" ......... los tests (ya está)
+	//   - "src/**/*.js" .......... si mezclas JS en src (necesita "allowJs": true, ver abajo)
+	//   - "../02-bases/**/*.js" .. si importas ese módulo JS y quieres que TS lo vea de verdad
+	//   - "*.ts" ................. configs de raíz (jest.config.ts) para tenerlas tipadas
+	//   - "**/*.d.ts" ............ declaraciones propias (no hace falta si están dentro de src/)
+	// Ojo: todo lo que añadas debe estar bajo "rootDir" (aquí "..", ver comentario más abajo).
+	"include": ["src/**/*.ts", "test/**/*.ts"],
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "Node16",
@@ -45,11 +43,10 @@
 		//   3. migrar 02-bases entero a TS (lo ideal, pero es el curso de JS)
 		"allowJs": true,
 		// rootDir debe ser el ancestro común de TODOS los archivos de entrada.
-		// Con el include actual (solo src/) bastaría ".", pero lo dejo en ".." porque en cuanto
-		// incluya los tests, estos importan de ../../02-bases y "." petaría (TS6059).
-		// Contrapartida: al emitir, dist/ replica la ruta desde .. -> dist/04-testing/src/...
-		// A ts-jest esto le da igual: transpila en memoria, no emite a disco.
-		// "rootDir": ".",
+		// Con src/ + test/ dentro de esta carpeta, "." ya bastaría; lo dejo en ".." porque los
+		// tests tiran de ../../02-bases (JS del curso) y con "." petaría (TS6059).
+		// Contrapartida: al emitir, dist/ replica la ruta desde .. -> dist/05-multiplication/src/...
+		// A ts-jest/Node esto les da igual: transpilan en memoria, no emiten a disco.
 		"rootDir": "..",
 		"outDir": "dist"
 	}
