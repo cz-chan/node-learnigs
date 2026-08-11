@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import { yarg } from "./config/plugins/yargs.plugin.ts";
 
-// como devuelve una promise, debe tener el await ya sea aquí o en el yarg.plugin.ts
+// yargs.plugin.ts termina en .parseSync(), así que `yarg` ya es el objeto argv
+// (no una promesa) y se puede destructurar directamente sin await
 const { b: baseTable, l: limitTable, s: showTable } = yarg;
 
 function multiplicationTable(
