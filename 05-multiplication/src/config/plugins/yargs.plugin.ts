@@ -1,6 +1,21 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
+// las codificaciones que node acepta en fs.writeFileSync
+const ENCODINGS = [
+	"ascii",
+	"utf8",
+	"utf-8",
+	"utf16le",
+	"ucs2",
+	"ucs-2",
+	"base64",
+	"base64url",
+	"latin1",
+	"binary",
+	"hex",
+] as const satisfies readonly BufferEncoding[];
+
 // tiene un await pq es una promesa
 export const yarg = await yargs(process.argv)
 	.option("b", {
@@ -10,14 +25,17 @@ export const yarg = await yargs(process.argv)
 		 */
 		alias: "base",
 		type: "number",
-		demandOption: true, // esto la hace obligatoria
+		demandOption: true, // esto la hace obligatoria pero por defecto todos son opcionales aka false
 		describe: "Multiplication table base",
 	})
 	.option("l", {
 		// esta option no es obligatoria
 		alias: "limit",
 		type: "number",
-		default: 10, // si no la hace obligatoria podemos ponerle por defecto un valor
+		/* 
+		si no la hace obligatoria podemos ponerle por defecto un valor o no ponerle nada y después, en la función create-table, pasarle el valor por defecto si el usuario no le pasa nada
+		*/
+		default: 10,
 		describe: "Multiplication table limit",
 	})
 	.option("s", {
@@ -28,6 +46,43 @@ export const yarg = await yargs(process.argv)
 		// Sino, no se muestra.
 		demandOption: false,
 		describe: "Show multiplication table",
+	})
+	.option("n", {
+		alias: "name",
+		type: "string",
+		default: "multiplication-table",
+		describe: "File name",
+	})
+	.option("o", {
+		alias: "outputDir",
+		type: "string",
+		default: "outputsDir",
+		describe: "Folder file destination",
+	})
+	.option("d", {
+		alias: "description",
+		type: "string",
+		// demandOption: false,
+		// default: undefined, //undefined por si le pones el ? en la interface que no te de error
+		describe: "Description of the file",
+	})
+	/* 
+	no está implementada pero puede ser una opción pero por ahora no tiene sentido pq necesitaría otros casos de uso para convertir el file en un .md con una tabla o un .csv o un .json. Cada uno tendría un useCase distinto
+	*/
+	.option("e", {
+		alias: "extension",
+		type: "string",
+		default: ".txt",
+		describe: "The extension that file will have.",
+	})
+	.option("c", {
+		alias: "encoding",
+		type: "string",
+		// demandOption: false, // esto no haría nada pq el default sobreescribe y lo pasa a true
+		default: "utf8" as BufferEncoding,
+		// yargs valida solo: si no está en la lista, imprime el error + ayuda y sale
+		choices: ENCODINGS,
+		describe: "Select the codification character",
 	})
 	// necesitamos un check para hacer algunas validaciones (por ejemplo, base como mínimo 1)
 	.check(
