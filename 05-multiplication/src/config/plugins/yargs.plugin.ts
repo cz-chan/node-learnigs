@@ -1,7 +1,8 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-export const yarg = yargs(process.argv)
+// tiene un await pq es una promesa
+export const yarg = await yargs(process.argv)
 	.option("b", {
 		/**
 		 * la 'b' o cualquier cosa que pongas como option al inicio, serán las banderas que se puedan
@@ -28,4 +29,17 @@ export const yarg = yargs(process.argv)
 		demandOption: false,
 		describe: "Show multiplication table",
 	})
+	// necesitamos un check para hacer algunas validaciones (por ejemplo, base como mínimo 1)
+	.check(
+		(
+			argv, // son aquellas opciones que tú estas creando
+			options, // estas son las opciones que tiene todo el objeto que estás creando incluyendo las custom
+		) => {
+			if (argv.b < 0 || typeof argv.b !== "number") {
+				throw "The base must be greater than 0 and a nunmber";
+			}
+
+			return true;
+		},
+	)
 	.parseAsync();
