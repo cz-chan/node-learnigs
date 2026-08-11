@@ -6,7 +6,8 @@
 	"type": "module",
 	"scripts": {
 		"test": "echo \"Error: no test specified\" && exit 1",
-		"dev": "node --watch src/app.ts",
+		"dev": "node src/app.ts",
+		"dev:watch": "node --watch src/app.ts",
 		"build": "rimraf ./dist && tsc",
 		"start": "pnpm run build && node dist/app.js"
 	},
