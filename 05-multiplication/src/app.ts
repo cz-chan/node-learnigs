@@ -14,6 +14,10 @@ async function main() {
 		b: baseTable,
 		l: limitTable,
 		s: showTable = false,
+		d: descriptionTable,
+		c: encoding,
+		n: name,
+		o: outputDir,
 		/*
 		necesito el "= false" para que no haya un error de tipos y sea undefined. por defecto le
 		doy false y si el usuario le pasa el -s o --show, se muestra y cambia ese false a true
@@ -24,5 +28,9 @@ async function main() {
 		baseTable,
 		limitTable,
 		showTable,
+		descriptionTable,
+		encoding,
+		name,
+		outputDir,
 	});
 }
