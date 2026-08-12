@@ -4,7 +4,7 @@ export interface CreateTableUserCase {
 }
 export interface CreateTableOptions {
 	baseTable: number;
-	limitTable: number; // si lo pongo opcional, necesito darle un valor por defecto en el método
+	limitTable?: number; // si lo pongo opcional, necesito darle un valor por defecto en el método
 	/**
 	 * el problema con el descriptionTable es que puede o no llegar y dependiendo de si llega o no,
 	 * muestro un return u otro.
@@ -28,7 +28,12 @@ export class CreateTable implements CreateTableUserCase {
 	 */
 	constructor() {}
 
-	execute({ baseTable, limitTable, descriptionTable }: CreateTableOptions) {
+	execute({
+		baseTable,
+		limitTable = 10, // como lo hago opcional, le doy un valor por defecto aquí
+		// aunque con yargs, este valor lo omitiría y siempre cogería el yargs como preferencia
+		descriptionTable,
+	}: CreateTableOptions) {
 		let titleTable: string = `
 ==================
 TABLA DEL ${baseTable}
