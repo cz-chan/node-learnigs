@@ -1,0 +1,35 @@
+{
+	// ====== TSCONFIG SOLO PARA EL BUILD ======
+	// Se usa con: tsc -p tsconfig.build.json  (ver script "build" en package.json).
+	// Hereda todo de ./tsconfig.json y cambia únicamente lo que afecta a la emisión.
+	"extends": "./tsconfig.json",
+	// "include"/"exclude" NO se fusionan con los del padre: los SOBRESCRIBEN.
+	// Aquí es donde de verdad se quedan fuera los tests -> nunca acaban en dist/.
+	//
+	// Los globs "**/*.test.ts" son redundantes HOY (los tests viven en test/), pero dejan el
+	// build a prueba de tests "co-located" (el estilo de poner create-table.useCase.test.ts al
+	// lado de create-table.useCase.ts). Con ese estilo pasa exactamente lo mismo que con la
+	// carpeta aparte: "include" los recoge y habría que filtrarlos por NOMBRE, no por carpeta.
+	// Dos trampas propias del co-located:
+	//   1. un src/test-utils.ts (sin ".test." en el nombre) usado solo por los tests SÍ se emite
+	//      a dist/. Nómbralo *.test-utils.ts o mételo en __tests__/ y añádelo a este exclude.
+	//   2. "exclude" no es un cortafuegos: solo filtra lo que "include" barrió. Si un archivo
+	//      incluido IMPORTA uno excluido, el excluido entra al programa y se emite sin avisar.
+	"include": ["src/**/*.ts"],
+	"exclude": ["node_modules", "dist", "test", "**/*.test.ts", "**/*.spec.ts"],
+	"compilerOptions": {
+		// el padre tiene noEmit:true (es solo typecheck); aquí sí queremos ficheros.
+		"noEmit": false,
+		// mis imports llevan ".ts" (por allowImportingTsExtensions del padre). Este flag
+		// los reescribe a ".js" en el código emitido, para que dist/ sea ejecutable.
+		// Sin él, TS obliga a noEmit y el build no serviría de nada.
+		"rewriteRelativeImportExtensions": true,
+		// como al build solo entra src/, el ancestro común es "src" -> dist/app.js
+		// (si fuera "..", dist replicaría la ruta: dist/05-multiplication/src/app.js).
+		"rootDir": "src",
+		"outDir": "dist",
+		// .d.ts + sourcemaps: útiles y baratos. Quítalos si no los quieres.
+		"declaration": true,
+		"sourceMap": true
+	}
+}

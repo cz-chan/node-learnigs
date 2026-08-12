@@ -1,5 +1,30 @@
 {
 	// Visit https://aka.ms/tsconfig to read more about this file
+	//
+	// ====== ESTE ES EL TSCONFIG "DE DESARROLLO" ======
+	// Lo leen el TS server del editor y ts-jest. Incluye TODO (src + test) y NO emite nada
+	// ("noEmit": true). El build usa OTRO fichero: tsconfig.build.json, que hereda de este
+	// y recorta el include a src/.
+	//
+	// La regla que resuelve tu duda: INCLUIR != EMITIR.
+	//   - si excluyes test/ aquí -> el editor y ts-jest pierden los tipos (describe/it/expect,
+	//     imports de src...) porque esos archivos caen en un "inferred project".
+	//   - si incluyes test/ y encima emites -> tsc te escupe los tests dentro de dist/.
+	// Solución: incluir siempre, y emitir solo desde el config de build.
+	//
+	// ¿Dos tsconfigs es buena práctica? Sí, es lo estándar en cuanto un proyecto emite código
+	// Y tiene tests (verás tsconfig.build.json, tsconfig.app.json, tsconfig.spec.json...).
+	// tsc no sabe distinguir "typechequear" de "emitir", así que dos intenciones = dos configs.
+	// NO haría falta si un bundler (Vite, tsup, esbuild, Next) hiciera el build: ahí tsc solo
+	// typechequea y basta con un config con noEmit.
+	// Se vuelve MALA práctica si duplicas opciones en vez de heredarlas: la verdad vive aquí,
+	// el otro solo hace "extends" y toca lo mínimo (si "strict" o "target" divergen, tienes
+	// dos lenguajes en el mismo repo y bugs que solo salen en un lado).
+	// Trampa a evitar: creerte chequeado por el build. El build EXCLUYE los tests, así que en CI
+	// hay que correr los dos -> "pnpm run typecheck" (este config, todo) + "pnpm run build".
+	// Nivel siguiente (cuando el proyecto crezca a varios paquetes): project references con
+	// "composite": true, que además aísla de verdad (src no puede importar del test ni por error).
+	//
 	// "exclude" solo filtra lo que "include" ya ha recogido; NO impide que un archivo entre al
 	// proyecto si otro lo importa. Por eso aquí basta con quitar del barrido lo que no es código
 	// fuente mío: dependencias y la salida del build (si no, tsc typechequearía dist/ y avisaría
@@ -15,8 +40,7 @@
 	//   - "../02-bases/**/*.js" .. si importas ese módulo JS y quieres que TS lo vea de verdad
 	//   - "*.ts" ................. configs de raíz (jest.config.ts) para tenerlas tipadas
 	//   - "**/*.d.ts" ............ declaraciones propias (no hace falta si están dentro de src/)
-	// Ojo: todo lo que añadas debe estar bajo "rootDir" (aquí "..", ver comentario más abajo).
-	"include": ["src/**/*.ts", "test/**/*.ts"],
+	"include": ["src/**/*.ts", "test/**/*.ts", "jest.config.ts"],
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "Node16",
@@ -26,9 +50,8 @@
 		// `import type` / `export type` para lo que sean solo tipos.
 		"isolatedModules": true,
 		"lib": ["ES2022"],
-		// "jest" aquí puede parecer una contradicción con el include de arriba (los tests no
-		// están incluidos), pero hace falta porque ts-jest lee ESTE mismo tsconfig al compilar
-		// los tests: sin él, describe/it/expect no existirían para TS.
+		// hace falta porque ts-jest lee ESTE mismo tsconfig al compilar los tests:
+		// sin "jest" aquí, describe/it/expect no existirían para TS.
 		"types": ["node", "jest"],
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,
@@ -42,12 +65,12 @@
 		//      (p.ej. 01-template.d.ts -> `export const emailTemplate: string;`)
 		//   3. migrar 02-bases entero a TS (lo ideal, pero es el curso de JS)
 		"allowJs": true,
-		// rootDir debe ser el ancestro común de TODOS los archivos de entrada.
-		// Con src/ + test/ dentro de esta carpeta, "." ya bastaría; lo dejo en ".." porque los
-		// tests tiran de ../../02-bases (JS del curso) y con "." petaría (TS6059).
-		// Contrapartida: al emitir, dist/ replica la ruta desde .. -> dist/05-multiplication/src/...
-		// A ts-jest/Node esto les da igual: transpilan en memoria, no emiten a disco.
-		"rootDir": "..",
-		"outDir": "dist"
+		// escribo los imports como "./x.ts" porque `node src/app.ts` (type stripping nativo)
+		// exige la extensión real del archivo. Sin este flag: error TS5097.
+		"allowImportingTsExtensions": true,
+		// aquí NO emito nada: solo typecheck para el editor y ts-jest. Por eso tampoco hacen
+		// falta "rootDir" ni "outDir" (viven en tsconfig.build.json).
+		// Bonus: `tsc --noEmit` sobre este config typechequea src + test de una tacada.
+		"noEmit": true
 	}
 }
