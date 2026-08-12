@@ -71,6 +71,8 @@
 		// aquí NO emito nada: solo typecheck para el editor y ts-jest. Por eso tampoco hacen
 		// falta "rootDir" ni "outDir" (viven en tsconfig.build.json).
 		// Bonus: `tsc --noEmit` sobre este config typechequea src + test de una tacada.
-		"noEmit": true
+		"noEmit": true,
+		"rootDir": "..",
+		"outDir": "dist"
 	}
 }
