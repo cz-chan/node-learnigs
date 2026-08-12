@@ -8,9 +8,9 @@ export interface SaveFileUseCase {
 
 export interface SaveFileOptions {
 	fileContent: string;
-	outputDir: string;
-	name: string;
-	encoding: BufferEncoding;
+	outputDir?: string;
+	name?: string;
+	encoding?: BufferEncoding;
 }
 
 export class SaveFile implements SaveFileUseCase {
@@ -22,10 +22,14 @@ export class SaveFile implements SaveFileUseCase {
 	constructor() {}
 
 	execute({
+		// le tengo que dar un default value a los que son optional (?) para que los test pasen
+		// aunque sean el mismo nombre / valor que tengan en el yargs.plugin que será el
+		// que de verdad tomen por defecto. Aunque en los tests, si no les paso ningún dato me devuelve
+		// el nombre del archivo/directorio/encoding como undefined
 		fileContent,
-		name,
-		outputDir,
-		encoding,
+		name = "multiplication-table",
+		outputDir = "outputsDir",
+		encoding = "utf8",
 	}: SaveFileOptions): boolean {
 		try {
 			fs.mkdirSync(outputDir, { recursive: true });
@@ -33,11 +37,11 @@ export class SaveFile implements SaveFileUseCase {
 			const pathURL = `${outputDir}/${name}.txt`;
 
 			fs.writeFileSync(pathURL, fileContent, encoding);
-			console.log(`${name} created!`);
+			// console.log(`${name} created!`);
 
 			return true;
 		} catch (error) {
-			console.error(error);
+			// console.error(error); // lo comento para que en los tests no haya más ruido pero esto con winston podría ir a un *.log
 			return false;
 		}
 	}
