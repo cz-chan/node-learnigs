@@ -34,15 +34,16 @@ export class CreateTable implements CreateTableUserCase {
 		// aunque con yargs, este valor lo omitiría y siempre cogería el yargs como preferencia
 		descriptionTable,
 	}: CreateTableOptions) {
-		let titleTable: string = `
-==================
+		let titleTable: string = `==================
 TABLA DEL ${baseTable}
 ==================
 		`;
 
 		let outputMessage: string = "";
 		for (let i = 0; i <= limitTable; i++) {
-			outputMessage += `${i} X ${baseTable} = ${i * baseTable}\n`;
+			outputMessage += `${i} X ${baseTable} = ${i * baseTable}`;
+
+			if (i < limitTable) outputMessage += "\n";
 		}
 
 		return descriptionTable
