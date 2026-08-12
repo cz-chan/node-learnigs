@@ -5,7 +5,8 @@
 	"main": "app.ts",
 	"type": "module",
 	"scripts": {
-		"test": "jest",
+		"test": "NODE_OPTIONS=--experimental-vm-modules jest",
+		"test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
 		"dev": "node src/app.ts",
 		"dev:watch": "node --watch src/app.ts",
 		"typecheck": "tsc --noEmit",
@@ -16,6 +17,7 @@
 	"author": "",
 	"license": "ISC",
 	"devDependencies": {
+		"@jest/globals": "30.4.1",
 		"@types/jest": "30.0.0",
 		"@types/node": "26.2.0",
 		"@types/yargs": "17.0.35",
