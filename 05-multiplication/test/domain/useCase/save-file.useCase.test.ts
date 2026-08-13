@@ -139,17 +139,17 @@ describe("test on save file use case", () => {
 	// 	mkdirSpy.mockRestore();
 	// 	errorSpy.mockRestore();
 	// });
-	// it("should return false if file could not be written", () => {
-	// 	const writeSpy = jest.spyOn(fs, "writeFileSync").mockImplementation(() => {
-	// 		throw new Error("custom error message - write");
-	// 	});
-	// 	const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+	it("should return false if file could not be written", () => {
+		const writeSpy = jest.spyOn(fs, "writeFileSync").mockImplementation(() => {
+			throw new Error("custom error message - write");
+		});
+		const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 
-	// 	const result = new SaveFile().execute({ fileContent: "hola" });
+		const result = new SaveFile().execute({ fileContent: "hola" });
 
-	// 	expect(result).toBe(false);
+		expect(result).toBe(false);
 
-	// 	writeSpy.mockRestore();
-	// 	errorSpy.mockRestore();
-	// });
+		writeSpy.mockRestore();
+		errorSpy.mockRestore();
+	});
 });
