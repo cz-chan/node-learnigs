@@ -6,7 +6,7 @@
 import { CreateTable } from "../domain/useCases/create-table.useCase.ts";
 import { SaveFile } from "../domain/useCases/save-file.useCase.ts";
 
-interface RunOptions {
+export interface RunOptions {
 	baseTable: number;
 	limitTable: number;
 	showTable?: boolean;
