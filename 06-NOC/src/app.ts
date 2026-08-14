@@ -1,3 +1,9 @@
-const hola: string = "hola";
+import { ServerApp } from "./presentation/server.js";
 
-console.log(hola);
+(async () => {
+	main();
+})();
+
+function main() {
+	ServerApp.start();
+}
