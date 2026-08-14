@@ -13,7 +13,14 @@ Para que estoy se lleve a cabo necesitas crear más directorios de la cuenta par
 
 ## instalaciones
 
-[https://gist.github.com/Klerith/3ba17e86dc4fabd8301a59699b9ffc0b](https://gist.github.com/Klerith/3ba17e86dc4fabd8301a59699b9ffc0b)
+- [https://gist.github.com/Klerith/3ba17e86dc4fabd8301a59699b9ffc0b](https://gist.github.com/Klerith/3ba17e86dc4fabd8301a59699b9ffc0b)
+- [https://www.npmjs.com/package/cron](https://www.npmjs.com/package/cron)
+
+## estrtuctura del proyecto
+
+Todo lo que está dentro de la carpeta `presentation` es aquello que va a estar cara al usuario (incluido las crons)
+
+---
 
 ## desviaciones respecto al gist del curso
 
