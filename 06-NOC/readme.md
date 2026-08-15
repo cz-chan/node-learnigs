@@ -11,12 +11,17 @@ Una arquitectura limpia no deberí a afectar a:
 
 Para que estoy se lleve a cabo necesitas crear más directorios de la cuenta para tener el código bien organizado
 
+Esta app de NOC suele ser útil en todos los lugares donde hayan servicios que necesiten estar corriendo 24/7 sin errores. Se colocan pantallas enormes observando estos NOCs y mientras todo está ok, los servicios corren y se puede ver qué está corriendo pero cuando algo falla, la pantalla se vuelve roja y advierte a todos aquellos que la vean que algo está yendo mal.
+
 ## instalaciones
 
 - [https://gist.github.com/Klerith/3ba17e86dc4fabd8301a59699b9ffc0b](https://gist.github.com/Klerith/3ba17e86dc4fabd8301a59699b9ffc0b)
-- [https://www.npmjs.com/package/cron](https://www.npmjs.com/package/cron)
+- [https://www.npmjs.com/package/cron](https://www.npmjs.com/package/cron): para hacer tareas programáticas con la sintaxis de Cron
+- [https://www.npmjs.com/package/json-server](https://www.npmjs.com/package/json-server): es un buen servicio para hacer pruebas de APIs (está en el 07-json-server)
 
 ## estrtuctura del proyecto
+
+Este proyecto va a seguir las "directrices" de clean code y el [repository pattern](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design#the-repository-pattern)
 
 Todo lo que está dentro de la carpeta `presentation` es aquello que va a estar cara al usuario (incluido las crons)
 
