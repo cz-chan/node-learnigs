@@ -25,9 +25,30 @@ Este proyecto va a seguir las "directrices" de clean code y el [repository patte
 
 Todo lo que está dentro de la carpeta `presentation` es aquello que va a estar cara al usuario (incluido las crons)
 
-- **DOMAIN**: es todo lo que rige el dominio de la empresa. cómo funciona, qué tipo de dato vamos a tener. Todas las reglas de negocio pero sin las implementaciones (excepto entity)
-- **dataSources**: va a contener los orígenes de los datos, por ejemplo, algún tipo de origen de base de datos (postgresql, o filesysten, mongo...)
-- **repository**: cómo se va a llamar a los dataSources
+```
+src/
+├── app.ts                  punto de entrada, arranca el Server
+├── domain/                 el QUÉ (reglas + contratos, sin implementar)
+│   ├── entities/           log.entity.ts
+│   ├── dataSource/         log.datasource.ts     (abstract)
+│   ├── repository/         log.repository.ts     (abstract)
+│   └── useCases/           check-service.use-case.ts
+├── infrastructure/         el CÓMO (implementaciones concretas)
+│   └── dataSources/        file-system.dataSource.ts
+└── presentation/           el arranque y lo que ve el usuario
+    ├── server.ts
+    └── cron/               cron-service.ts
+```
+
+La regla que lo explica todo: **las dependencias apuntan siempre hacia dentro**. `presentation` conoce a `infrastructure`; `infrastructure` conoce a `domain`; **`domain` no conoce a nadie**. Por eso el dominio no tiene / tendrá ni un solo import de mongoose, fs o express.
+
+- **DOMAIN**: es todo lo que rige el dominio de la empresa: cómo funciona y qué tipo de dato vamos a tener. Todas las reglas de negocio pero sin las implementaciones (excepto entity). Aquí es donde están las reglas que rigen todo.
+  - **entities**: la forma neutral del dato dentro de la app (`LogEntity`). No es el documento de Mongo ni la línea del `.log`; cada datasource traduce su formato → entidad. Es la única carpeta del dominio con implementación real, porque una clase de datos no depende de nada externo.
+  - **dataSource**: el **contrato** de los orígenes de datos (filesystem, Mongo, Postgres...). Es una clase `abstract`: define los métodos, no los implementa. Es la capa que más crece — cada origen nuevo es una implementación nueva.
+  - **repository**: el **contrato que consume el resto de la app**. Los casos de uso solo conocen el repository, nunca un datasource. Su implementación no sabe guardar nada: recibe un datasource por constructor y le delega. Gracias a eso cambiar de base de datos es una sola línea.
+  - **useCases**: código especializado en **una única tarea** (`CheckService` → comprueba que una URL responde). Reciben sus dependencias por constructor (inyección) y devuelven datos del dominio.
+- **INFRASTRUCTURE**: las **implementaciones concretas** de los contratos del dominio. Aquí sí vive el código "sucio": `fs.writeFileSync`, drivers de base de datos, llamadas a APIs externas. `FileSystemDatasource extends LogDatasource` es exactamente eso: cumplir el contrato usando ficheros. Si mañana entra Mongo, se añade otro fichero aquí y el dominio no se toca.
+- **PRESENTATION**: el punto de entrada y todo lo que "dispara" la aplicación: el `Server`, los cron jobs, y —si hubiera— rutas HTTP o CLI. Es donde se **ensamblan** las piezas (se decide qué datasource concreto se le inyecta al repository) y desde donde se invocan los casos de uso.
 
 ---
 
