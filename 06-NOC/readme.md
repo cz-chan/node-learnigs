@@ -25,6 +25,10 @@ Este proyecto va a seguir las "directrices" de clean code y el [repository patte
 
 Todo lo que está dentro de la carpeta `presentation` es aquello que va a estar cara al usuario (incluido las crons)
 
+- **DOMAIN**: es todo lo que rige el dominio de la empresa. cómo funciona, qué tipo de dato vamos a tener. Todas las reglas de negocio pero sin las implementaciones (excepto entity)
+- **dataSources**: va a contener los orígenes de los datos, por ejemplo, algún tipo de origen de base de datos (postgresql, o filesysten, mongo...)
+- **repository**: cómo se va a llamar a los dataSources
+
 ---
 
 ## desviaciones respecto al gist del curso
