@@ -3,6 +3,8 @@
 import { LogEntity, LogSeverityLevel } from "../../entities/log.entity.js";
 import type { LogRepository } from "../../repository/log.repository.js";
 
+export const originFileName = "check-service.use-case.ts";
+
 export interface CheckServiceUseCase {
 	execute(url: string): Promise<boolean>;
 }
@@ -41,12 +43,16 @@ export class CheckService implements CheckServiceUseCase {
 	public async execute(url: string): Promise<boolean> {
 		try {
 			const req = await fetch(url);
-			req.ok;
+			// req.ok;
 			if (!req.ok) {
 				throw new Error(`Error on check service ${url}`);
 			}
 
-			const log = new LogEntity(`Service ${url} working`, LogSeverityLevel.low);
+			const log = new LogEntity({
+				message: `Service ${url} working`,
+				level: LogSeverityLevel.low,
+				origin: originFileName,
+			});
 			this.logRepository.saveLog(log);
 			this.successCallback();
 			// console.log("Service on air", url);
@@ -54,7 +60,11 @@ export class CheckService implements CheckServiceUseCase {
 			return true;
 		} catch (err) {
 			const errorMessage = `${url} is not ok. ${err}`;
-			const log = new LogEntity(errorMessage, LogSeverityLevel.high);
+			const log = new LogEntity({
+				message: errorMessage,
+				level: LogSeverityLevel.high,
+				origin: originFileName,
+			});
 			this.logRepository.saveLog(log);
 
 			this.errorCallback(`${err}`);
