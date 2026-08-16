@@ -9,6 +9,9 @@ combined.log
 # carpeta de logs
 logs/ 
 
+# dist
+dist/
+
 # coverage
 coverage/
 
