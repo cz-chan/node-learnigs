@@ -11,7 +11,9 @@ Cada datasource se encarga de traducir:
 
 Gracias a eso, el resto de la app (casos de uso) siempre trabaja con LogEntity
 y nunca se entera de dónde vino el dato.
+
 */
+// de acuerdo a clean code, cunado hay 3 o más argumentos por función, debería llamar a un objeto
 
 export enum LogSeverityLevel {
 	low = "low",
@@ -19,15 +21,25 @@ export enum LogSeverityLevel {
 	high = "high",
 }
 
+export interface LogEntityOpt {
+	level: LogSeverityLevel;
+	message: string;
+	origin: string;
+	createdAt?: Date;
+}
+
 export class LogEntity {
 	public level: LogSeverityLevel;
 	public message: string;
 	public createdAt: Date;
+	public origin: string;
 
-	constructor(message: string, level: LogSeverityLevel) {
+	constructor(options: LogEntityOpt) {
+		const { level, message, origin, createdAt = new Date() } = options;
 		this.message = message;
 		this.level = level;
 		this.createdAt = new Date();
+		this.origin = origin;
 	}
 
 	// 'factory constructor' para creación de los elementos del .log en formato JSON (.parse)
@@ -46,7 +58,12 @@ export class LogEntity {
 		if (isNaN(date.getTime()))
 			throw new Error("createdAt is not a valid date.");
 
-		const log = new LogEntity(message, level);
+		const log = new LogEntity({
+			message: message,
+			level: level,
+			createdAt: createdAt,
+			origin: origin,
+		});
 		log.createdAt = date;
 		return log;
 	};
