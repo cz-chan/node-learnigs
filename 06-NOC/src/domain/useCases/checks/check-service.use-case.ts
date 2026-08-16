@@ -1,9 +1,13 @@
 // los casos de uso son código que están especializados en una única tarea
 
+import { LogEntity, LogSeverityLevel } from "../../entities/log.entity.js";
+import type { LogRepository } from "../../repository/log.repository.js";
+
 export interface CheckServiceUseCase {
 	execute(url: string): Promise<boolean>;
 }
 
+//ambos types pueden ser opcionales, para hacerlo, simplemente es ponerle un "| undefined"
 // si todo sale bien es true, por lo que no es necesario que reciba nada
 export type SuccessCallback = () => void;
 // aquí tiene sentido que reciba una argumento porque quieres ver el mensaje o enviarlo
@@ -11,6 +15,11 @@ export type ErrorCallback = (error: string) => void;
 
 export class CheckService implements CheckServiceUseCase {
 	constructor(
+		/* 
+		inyec de repository este es el camino: (caso de uso -> repositorio -> datasource )
+		no es el de implementation y su función es grabar un log
+		*/
+		private readonly logRepository: LogRepository,
 		/**
 		 * las hacemos readonly para que no cambien los successCallback o errorCallback
 		 * en la propia función
@@ -37,12 +46,17 @@ export class CheckService implements CheckServiceUseCase {
 				throw new Error(`Error on check service ${url}`);
 			}
 
+			const log = new LogEntity(`Service ${url} working`, LogSeverityLevel.low);
+			this.logRepository.saveLog(log);
 			this.successCallback();
 			// console.log("Service on air", url);
 
 			return true;
 		} catch (err) {
-			console.log(`${err}`);
+			const errorMessage = `${url} is not ok. ${err}`;
+			const log = new LogEntity(errorMessage, LogSeverityLevel.high);
+			this.logRepository.saveLog(log);
+
 			this.errorCallback(`${err}`);
 			return false;
 		}
