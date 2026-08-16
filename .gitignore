@@ -6,6 +6,9 @@ error.log
 combined.log
 *.log
 
+# carpeta de logs
+logs/ 
+
 # coverage
 coverage/
 
