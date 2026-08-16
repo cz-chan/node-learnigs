@@ -29,4 +29,25 @@ export class LogEntity {
 		this.level = level;
 		this.createdAt = new Date();
 	}
+
+	// 'factory constructor' para creación de los elementos del .log en formato JSON (.parse)
+	static fromJSON = (json: string): LogEntity => {
+		const { message, level, createdAt } = JSON.parse(json);
+
+		// el message siempre debe incluir algo, no vale un estring vacio, "" -> tb daría error
+		if (!message) throw new Error("Message is required");
+
+		// de esta forma comparamos el tipo de dato que vuelve si contiene algúno de los enums
+		if (!Object.values(LogSeverityLevel).includes(level))
+			throw new Error("The level can only be 'low', 'medium' or 'high'.");
+
+		// validamos la fecha ya parseada porque sino dará error
+		const date = new Date(createdAt);
+		if (isNaN(date.getTime()))
+			throw new Error("createdAt is not a valid date.");
+
+		const log = new LogEntity(message, level);
+		log.createdAt = date;
+		return log;
+	};
 }
