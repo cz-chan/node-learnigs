@@ -1,6 +1,19 @@
-import { error } from "node:console";
 import { CheckService } from "../domain/useCases/checks/check-service.use-case.js";
+import { FileSystemDataSource } from "../infrastructure/dataSources/file-system.dataSource.js";
+import { LogRepositoryImplementation } from "../infrastructure/repositories/log.repository.impl.js";
 import { CronService } from "./cron/cron-service.js";
+
+// instancias de las implementaciones
+const fileSystemRepository = new LogRepositoryImplementation(
+	/* 
+	esto se podría cambiar por los distintos proveedores donde se guarden los logs como:
+		new postgreSQLDatasource()
+		new mondoDBDatasource()
+		new oracleDatasource()
+	
+	*/
+	new FileSystemDataSource(),
+);
 
 export class ServerApp {
 	// pones static para que no haga falta hacer la instancia
@@ -9,8 +22,10 @@ export class ServerApp {
 		console.log("Server started...");
 
 		CronService.createJob("*/5 * * * * *", () => {
-			const url = "https://google.com";
+			// const url = "https://google.com";
+			const url = "https://c12z.io";
 			new CheckService(
+				fileSystemRepository,
 				// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
 				() => console.log("success"), // no recibe nada
 				(error) => {
