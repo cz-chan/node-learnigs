@@ -1,3 +1,4 @@
+import { envs } from "../config/envs.ts";
 import { CheckService } from "../domain/useCases/checks/check-service.use-case.js";
 import { FileSystemDataSource } from "../infrastructure/dataSources/file-system.dataSource.js";
 import { LogRepositoryImplementation } from "../infrastructure/repositories/log.repository.impl.js";
@@ -20,21 +21,22 @@ export class ServerApp {
 	// y una constante de la clase para poder acceder a dicho método
 	public static start() {
 		console.log("Server started...");
+		// console.log(envs.MAILER_EMAIL_KEY);
 
-		CronService.createJob("*/5 * * * * *", () => {
-			// const url = "https://google.com";
-			const url = "https://c12z.io";
-			new CheckService(
-				fileSystemRepository,
-				// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
-				() => console.log("success"), // no recibe nada
-				(error) => {
-					// recibe el mensaje que yo quiero (o el de error)
-					console.log(error);
-				},
-			).execute(url);
-			// ).execute("https://c12z.io");
-			// new CheckService().execute("http://localhost:3000/posts");
-		});
+		// CronService.createJob("*/5 * * * * *", () => {
+		// 	// const url = "https://google.com";
+		// 	const url = "https://c12z.io";
+		// 	new CheckService(
+		// 		fileSystemRepository,
+		// 		// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
+		// 		() => console.log("success"), // no recibe nada
+		// 		(error) => {
+		// 			// recibe el mensaje que yo quiero (o el de error)
+		// 			console.log(error);
+		// 		},
+		// 	).execute(url);
+		// 	// ).execute("https://c12z.io");
+		// 	// new CheckService().execute("http://localhost:3000/posts");
+		// });
 	}
 }
