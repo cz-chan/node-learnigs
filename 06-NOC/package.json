@@ -16,7 +16,7 @@
 	"devEngines": {
 		"packageManager": {
 			"name": "pnpm",
-			"version": "11.21.0",
+			"version": "11.22.0",
 			"onFail": "download"
 		}
 	},
@@ -27,6 +27,7 @@
 		"typescript": "6.0.3"
 	},
 	"dependencies": {
-		"cron": "4.4.0"
+		"cron": "4.4.0",
+		"nodemailer": "9.0.5"
 	}
 }
