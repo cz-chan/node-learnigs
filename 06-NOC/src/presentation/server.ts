@@ -1,8 +1,10 @@
-import { envs } from "../config/envs.ts";
+import { envs } from "../config/plugins/envs.ts";
 import { CheckService } from "../domain/useCases/checks/check-service.use-case.js";
+import { SendEmailLogs } from "../domain/useCases/email/send-email-logs.use-case.ts";
 import { FileSystemDataSource } from "../infrastructure/dataSources/file-system.dataSource.js";
 import { LogRepositoryImplementation } from "../infrastructure/repositories/log.repository.impl.js";
 import { CronService } from "./cron/cron-service.js";
+import { NodemailerEmailService } from "./email/email.service.ts";
 
 // instancias de las implementaciones
 const fileSystemRepository = new LogRepositoryImplementation(
@@ -23,6 +25,9 @@ export class ServerApp {
 		console.log("Server started...");
 		// console.log(envs.MAILER_EMAIL_KEY);
 
+		/**
+		 código de las cron
+		 */
 		// CronService.createJob("*/5 * * * * *", () => {
 		// 	// const url = "https://google.com";
 		// 	const url = "https://c12z.io";
@@ -38,5 +43,18 @@ export class ServerApp {
 		// 	// ).execute("https://c12z.io");
 		// 	// new CheckService().execute("http://localhost:3000/posts");
 		// });
+
+		/**
+		Código de email send
+
+		const emailService = new NodemailerEmailService({
+			mailerEmail: envs.MAILER_EMAIL,
+			mailerKey: envs.MAILER_EMAIL_KEY,
+			mailerService: envs.MAILER_SERVICE,
+		});
+		const sendEmailLogs = new SendEmailLogs(emailService, fileSystemRepository);
+
+		sendEmailLogs.execute(envs.MAILER_EMAIL);
+		*/
 	}
 }
