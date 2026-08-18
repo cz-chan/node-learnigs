@@ -1,6 +1,6 @@
 // los casos de uso son código que están especializados en una única tarea
 
-import { getOriginFileName } from "../../../config/origin.ts";
+import { getOriginFileName } from "../../../config/helpers/origin.ts";
 import { LogEntity, LogSeverityLevel } from "../../entities/log.entity.js";
 import type { LogRepository } from "../../repository/log.repository.js";
 
@@ -32,7 +32,8 @@ export class CheckService implements CheckServiceUseCase {
 	) {}
 
 	/*
-	no lo hago estático pq va a recibir inyección de dependencias y estas dependencias por lo general se hacen a través del constructor. 
+	no lo hago estático pq va a recibir inyección de dependencias y estas dependencias por lo general 
+	se hacen a través del constructor. 
 	
 	Y tiene sentido que NO sea estático y que se necesite la instanciación pq al ser algo que 
 	depende de cada URL que mande el usuario, no tendría sentido que siempre fuera la 
