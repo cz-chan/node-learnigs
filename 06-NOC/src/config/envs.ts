@@ -120,7 +120,17 @@ function getEmail(key: string): string {
 	return value;
 }
 
+function getPassword(key: string): string {
+	const value = getString(key);
+	if (value.length < 16) {
+		throw new Error();
+	}
+
+	return value;
+}
+
 export const envs = {
 	PORT: getPort("PORT"),
 	MAILER_EMAIL: getEmail("MAILER_EMAIL"),
+	MAILER_EMAIL_KEY: getPassword("MAILER_EMAIL_KEY"),
 } as const;
