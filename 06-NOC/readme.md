@@ -40,7 +40,7 @@ src/
     └── cron/               cron-service.ts
 ```
 
-La regla que lo explica todo: **las dependencias apuntan siempre hacia dentro**. `presentation` conoce a `infrastructure`; `infrastructure` conoce a `domain`; **`domain` no conoce a nadie**. Por eso el dominio no tiene / tendrá ni un solo import de mongoose, fs o express.
+La regla que lo explica todo: **las dependencias apuntan siempre hacia dentro**. `presentation` conoce a `infrastructure`; `infrastructure` conoce a `domain`; **`domain` no conoce a nadie**. Por eso el dominio no tiene / tendrá ni un solo import de mongoose, fs o express. Y **siempre** debe seguirse esta ley.
 
 - **DOMAIN**: es todo lo que rige el dominio de la empresa: cómo funciona y qué tipo de dato vamos a tener. Todas las reglas de negocio pero sin las implementaciones (excepto entity). Aquí es donde están las reglas que rigen todo.
   - **entities**: la forma neutral del dato dentro de la app (`LogEntity`). No es el documento de Mongo ni la línea del `.log`; cada datasource traduce su formato → entidad. Es la única carpeta del dominio con implementación real, porque una clase de datos no depende de nada externo.
