@@ -133,4 +133,5 @@ export const envs = {
 	PORT: getPort("PORT"),
 	MAILER_EMAIL: getEmail("MAILER_EMAIL"),
 	MAILER_EMAIL_KEY: getPassword("MAILER_EMAIL_KEY"),
+	MAILER_SERVICE: getString("MAILER_SERVICE"),
 } as const;
