@@ -1,9 +1,10 @@
 // los casos de uso son código que están especializados en una única tarea
 
+import { getOriginFileName } from "../../../config/origin.ts";
 import { LogEntity, LogSeverityLevel } from "../../entities/log.entity.js";
 import type { LogRepository } from "../../repository/log.repository.js";
 
-export const originFileName = "check-service.use-case.ts";
+export const originFileName = getOriginFileName(import.meta.filename);
 
 export interface CheckServiceUseCase {
 	execute(url: string): Promise<boolean>;
