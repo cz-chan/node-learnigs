@@ -1,4 +1,4 @@
-import { envs } from "./config/envs.ts";
+import { envs } from "./config/plugins/envs.ts";
 import { ServerApp } from "./presentation/server.ts";
 
 (async () => {
