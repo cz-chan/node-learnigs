@@ -142,5 +142,5 @@ export const envs = {
 	MONGO_PASS: getString("MONGO_PASS"),
 
 	// prisma
-	DATABASE_URL: getString("DATABASE_URL"),
+	POSTGRES_URL: getString("POSTGRES_URL"),
 } as const;
