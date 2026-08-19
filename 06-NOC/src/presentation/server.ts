@@ -2,12 +2,13 @@ import { envs } from "../config/plugins/envs.ts";
 import { CheckService } from "../domain/useCases/checks/check-service.use-case.js";
 import { SendEmailLogs } from "../domain/useCases/email/send-email-logs.use-case.ts";
 import { FileSystemDataSource } from "../infrastructure/datasources/file-system.datasource.ts";
+import { MongoLogDatasource } from "../infrastructure/datasources/mongo-log.datasource.ts";
 import { LogRepositoryImplementation } from "../infrastructure/repositories/log.repository.impl.js";
 import { CronService } from "./cron/cron-service.js";
 import { NodemailerEmailService } from "./email/email.service.ts";
 
 // instancias de las implementaciones
-const fileSystemRepository = new LogRepositoryImplementation(
+const logRepository = new LogRepositoryImplementation(
 	/* 
 	esto se podría cambiar por los distintos proveedores donde se guarden los logs como:
 		new postgreSQLDatasource()
@@ -16,6 +17,9 @@ const fileSystemRepository = new LogRepositoryImplementation(
 	
 	*/
 	new FileSystemDataSource(),
+
+	// con las adaptaciones, simplemente sería quitar el filysystemdatasource y colocar tu nuevo lugar par alos logs
+	// new MongoLogDatasource(),
 );
 
 export class ServerApp {
@@ -28,21 +32,21 @@ export class ServerApp {
 		/**
 		 código de las cron
 		 */
-		// CronService.createJob("*/5 * * * * *", () => {
-		// 	// const url = "https://google.com";
-		// 	const url = "https://c12z.io";
-		// 	new CheckService(
-		// 		fileSystemRepository,
-		// 		// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
-		// 		() => console.log("success"), // no recibe nada
-		// 		(error) => {
-		// 			// recibe el mensaje que yo quiero (o el de error)
-		// 			console.log(error);
-		// 		},
-		// 	).execute(url);
-		// 	// ).execute("https://c12z.io");
-		// 	// new CheckService().execute("http://localhost:3000/posts");
-		// });
+		CronService.createJob("*/5 * * * * *", () => {
+			// const url = "https://google.com";
+			const url = "https://c12z.io";
+			new CheckService(
+				logRepository,
+				// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
+				() => console.log("success"), // no recibe nada
+				(error) => {
+					// recibe el mensaje que yo quiero (o el de error)
+					console.log(error);
+				},
+			).execute(url);
+			// ).execute("https://c12z.io");
+			// new CheckService().execute("http://localhost:3000/posts");
+		});
 
 		/**
 		Código de email send
@@ -52,7 +56,7 @@ export class ServerApp {
 			mailerKey: envs.MAILER_EMAIL_KEY,
 			mailerService: envs.MAILER_SERVICE,
 		});
-		const sendEmailLogs = new SendEmailLogs(emailService, fileSystemRepository);
+		const sendEmailLogs = new SendEmailLogs(emailService, logRepository);
 
 		sendEmailLogs.execute(envs.MAILER_EMAIL);
 		*/
