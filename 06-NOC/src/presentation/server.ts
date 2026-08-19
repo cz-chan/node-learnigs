@@ -2,7 +2,7 @@ import { envs } from "../config/plugins/envs.ts";
 import { CheckService } from "../domain/useCases/checks/check-service.use-case.js";
 import { SendEmailLogs } from "../domain/useCases/email/send-email-logs.use-case.ts";
 import { FileSystemDataSource } from "../infrastructure/datasources/file-system.datasource.ts";
-import { MongoLogDatasource } from "../infrastructure/datasources/mongo-log.datasource.ts";
+import { MongoLogDatasource } from "../infrastructure/datasources/mongo.datasource.ts";
 import { LogRepositoryImplementation } from "../infrastructure/repositories/log.repository.impl.js";
 import { CronService } from "./cron/cron-service.js";
 import { NodemailerEmailService } from "./email/email.service.ts";
