@@ -140,4 +140,7 @@ export const envs = {
 	MONGO_DB_NAME: getString("MONGO_DB_NAME"),
 	MONGO_USER: getString("MONGO_USER"),
 	MONGO_PASS: getString("MONGO_PASS"),
+
+	// prisma
+	DATABASE_URL: getString("DATABASE_URL"),
 } as const;
