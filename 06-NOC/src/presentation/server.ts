@@ -18,7 +18,9 @@ const logRepository = new LogRepositoryImplementation(
 	*/
 	new FileSystemDataSource(),
 
-	// con las adaptaciones, simplemente sería quitar el filysystemdatasource y colocar tu nuevo lugar par alos logs
+	// con las adaptaciones, simplemente sería quitar el filysystemdatasource
+	// y colocar tu nuevo lugar par alos logs y así para todas las bases que quiera
+	//tener y que complan mi LogDatasource
 	// new MongoLogDatasource(),
 );
 
@@ -32,21 +34,21 @@ export class ServerApp {
 		/**
 		 código de las cron
 		 */
-		CronService.createJob("*/5 * * * * *", () => {
-			// const url = "https://google.com";
-			const url = "https://c12z.io";
-			new CheckService(
-				logRepository,
-				// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
-				() => console.log("success"), // no recibe nada
-				(error) => {
-					// recibe el mensaje que yo quiero (o el de error)
-					console.log(error);
-				},
-			).execute(url);
-			// ).execute("https://c12z.io");
-			// new CheckService().execute("http://localhost:3000/posts");
-		});
+		// CronService.createJob("*/5 * * * * *", () => {
+		// 	// const url = "https://google.com";
+		// 	const url = "https://c12z.io";
+		// 	new CheckService(
+		// 		logRepository,
+		// 		// inyecto estas 2 pq le he dicho que tengo que tener l0s 2 callbacks
+		// 		() => console.log("success"), // no recibe nada
+		// 		(error) => {
+		// 			// recibe el mensaje que yo quiero (o el de error)
+		// 			console.log(error);
+		// 		},
+		// 	).execute(url);
+		// 	// ).execute("https://c12z.io");
+		// 	// new CheckService().execute("http://localhost:3000/posts");
+		// });
 
 		/**
 		Código de email send
