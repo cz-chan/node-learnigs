@@ -1,0 +1,14 @@
+version: "4.87"
+
+services:
+  mongo-db:
+    image: mongo:8
+    restart: always
+    environment:
+      # las .envs docker ya las lee y con poner el ${nombre} sobra
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS}
+    volumes: # esto sirve para guardar los componentes y no borrarlos siempre. creas volúmenes
+      - ./mongo:/data/db
+    ports:
+      - 27017:27017
