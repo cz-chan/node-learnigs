@@ -11,3 +11,18 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum SeverityLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// esto simula la creación de la db, si ya la tienes para traer el esquema puedes hacer el 'db pull'
+model LogModel {
+  id        Int           @id @default(autoincrement())
+  message   String
+  origin    String
+  level     SeverityLevel
+  createdAt DateTime      @default(now())
+}
