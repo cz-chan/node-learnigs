@@ -3,6 +3,7 @@ import { CheckService } from "../domain/useCases/checks/check-service.use-case.j
 import { SendEmailLogs } from "../domain/useCases/email/send-email-logs.use-case.ts";
 import { FileSystemDataSource } from "../infrastructure/datasources/file-system.datasource.ts";
 import { MongoLogDatasource } from "../infrastructure/datasources/mongo-log.datasource.ts";
+import { PostgresLogDatasource } from "../infrastructure/datasources/postgres-log.datasource.ts";
 import { LogRepositoryImplementation } from "../infrastructure/repositories/log.repository.impl.js";
 import { CronService } from "./cron/cron-service.js";
 import { NodemailerEmailService } from "./email/email.service.ts";
@@ -16,12 +17,14 @@ const logRepository = new LogRepositoryImplementation(
 		new oracleDatasource()
 	
 	*/
-	new FileSystemDataSource(),
+	// new FileSystemDataSource(),
 
 	// con las adaptaciones, simplemente sería quitar el filysystemdatasource
 	// y colocar tu nuevo lugar par alos logs y así para todas las bases que quiera
 	//tener y que complan mi LogDatasource
 	// new MongoLogDatasource(),
+
+	new PostgresLogDatasource(),
 );
 
 export class ServerApp {
