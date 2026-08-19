@@ -1,5 +1,15 @@
 # intro de la sección
 
+```txt
+Comando para la copia del proyecto:
+
+1. Clonar el archivo .env.template y reconmbrarlo a .env
+2. Configurar las variables de entorno
+3. Ejecutar el comando `pnpm install`
+4. Levantar las bases de datos con `docker compose up -d`
+5. pnpm dev
+```
+
 La arquitectura que vamos a usar es laClean Architecture + Repository Pattern a través de: Entities, Use Cases, Presenters y Data Bases.
 
 Una arquitectura limpia no deberí a afectar a:
