@@ -75,6 +75,10 @@ export class FileSystemDataSource implements LogDatasource {
 	private getLogFromFile = (path: string): LogEntity[] => {
 		const content = fs.readFileSync(path, "utf-8");
 
+		// para evitar posibles errores con el fromJSON, si el content es "",
+		// le pasamos un arreglo para que no pete la app por culpa de ese parseo de JSON que no existe
+		if (content === "") return [];
+
 		// todas las líneas contienen un '\n' que hace salto de línea por lo que podemos partir por ahí
 		const stringLogs = content
 			.split("\n")
