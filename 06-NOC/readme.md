@@ -19,6 +19,11 @@ Esta app de NOC suele ser útil en todos los lugares donde hayan servicios que n
 - [https://www.npmjs.com/package/cron](https://www.npmjs.com/package/cron): para hacer tareas programáticas con la sintaxis de Cron
 - [https://www.npmjs.com/package/json-server](https://www.npmjs.com/package/json-server): es un buen servicio para hacer pruebas de APIs (está en el 07-json-server)
 
+### Uso de paquetes para Docker
+
+- [https://hub.docker.com/\_/postgres](https://hub.docker.com/_/postgres)
+- [https://hub.docker.com/\_/mongo](https://hub.docker.com/_/mongo)
+
 ## estrtuctura del proyecto
 
 Este proyecto va a seguir las "directrices" de clean code y el [repository pattern](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design#the-repository-pattern)
