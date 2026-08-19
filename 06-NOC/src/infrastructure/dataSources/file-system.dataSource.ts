@@ -1,10 +1,10 @@
 import fs, { existsSync } from "node:fs";
 
-import type { LogDatasource } from "../../domain/dataSource/log.datasource.js";
+import type { LogDatasource } from "../../domain/dataSource/log.datasource.ts";
 import {
 	LogEntity,
 	LogSeverityLevel,
-} from "../../domain/entities/log.entity.js";
+} from "../../domain/entities/log.entity.ts";
 
 export class FileSystemDataSource implements LogDatasource {
 	private readonly logPath = "logs/";

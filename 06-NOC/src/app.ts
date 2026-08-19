@@ -9,7 +9,8 @@ import { ServerApp } from "./presentation/server.ts";
 
 // la hago async para poder esperar a la conexión de mongo
 async function main() {
-	// esta línea siempre la necesito si quiero usar mongo ya que son las credenciales
+	// esta línea (cadena de conexión) siempre la necesito si quiero usar mongo
+	// ya que son las credenciales
 	await MongoDB.connect({
 		mongoURL: envs.MONGO_URL,
 		dbName: envs.MONGO_DB_NAME,
