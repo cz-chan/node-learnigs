@@ -134,4 +134,10 @@ export const envs = {
 	MAILER_EMAIL: getEmail("MAILER_EMAIL"),
 	MAILER_EMAIL_KEY: getPassword("MAILER_EMAIL_KEY"),
 	MAILER_SERVICE: getString("MAILER_SERVICE"),
+
+	// mongodb
+	MONGO_URL: getString("MONGO_URL"),
+	MONGO_DB_NAME: getString("MONGO_DB_NAME"),
+	MONGO_USER: getString("MONGO_USER"),
+	MONGO_PASS: getString("MONGO_PASS"),
 } as const;
