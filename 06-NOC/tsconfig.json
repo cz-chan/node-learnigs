@@ -1,11 +1,14 @@
 {
 	"exclude": ["node_modules", "dist"],
-	"include": ["src"],
+	// añado "sporte" de prisma ("prisma.config.ts") para que em carguen las .env con
+	// el import { loadEnvFile } from "node:process";
+	"include": ["src", "prisma.config.ts"],
 	// Visit https://aka.ms/tsconfig to read more about this file
 	"compilerOptions": {
 		// File Layout
-		"rootDir": "src",
-		"outDir": "dist/",
+		// tengo que quitar estos y ponerlos en el tsconfig.build por prisma
+		// "rootDir": "src",
+		// "outDir": "dist/",
 
 		// Environment Settings
 		// See also https://aka.ms/tsconfig/module
