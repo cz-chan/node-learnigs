@@ -16,10 +16,11 @@ export class MongoDB {
 		try {
 			await mongoose.connect(mongoURL, { dbName: dbName });
 
-			console.log("Mongo connected");
+			// console.log("Mongo connected");
+			return true; // para que el test pase, necesito devolver un true para capturarlo
 		} catch (error) {
-			console.log("Mongo connection error", { error });
-			throw error; // si lanzas un throw en un catch, para el flujo
+			// console.log("Mongo connection error", { error });
+			throw new Error("Error en la conexión"); // si lanzas un throw en un catch, para el flujo
 		}
 	}
 }
