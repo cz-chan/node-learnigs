@@ -58,6 +58,7 @@ try {
 	loadEnvFile();
 } catch {
 	// no hay .env: seguimos con las variables ya presentes en el entorno
+	console.log("Error en el loadEnvFile");
 }
 
 /**
@@ -88,7 +89,7 @@ function getString(key: string): string {
 	return value;
 }
 
-function getNumber(key: string): number {
+export function getNumber(key: string): number {
 	const raw = getString(key);
 	const value = Number(raw);
 	// Number() es todo-o-nada: "3000abc" da NaN. parseInt() devolvería 3000
@@ -110,8 +111,8 @@ function getPort(key: string): number {
 	return value;
 }
 
-function getEmail(key: string): string {
-	const validateEmailWithRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export function getEmail(key: string): string {
+	const validateEmailWithRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/gi;
 	const value = getString(key);
 	if (!validateEmailWithRegex.test(value))
 		throw new Error(
@@ -120,10 +121,10 @@ function getEmail(key: string): string {
 	return value;
 }
 
-function getPassword(key: string): string {
+export function getPassword(key: string): string {
 	const value = getString(key);
 	if (value.length < 16) {
-		throw new Error();
+		throw new Error("Password must contain at least 16 characters");
 	}
 
 	return value;
