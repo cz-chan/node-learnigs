@@ -1,6 +1,6 @@
 allowBuilds:
-  '@prisma/engines': true
+  "@prisma/engines": true
   prisma: true
-  unrs-resolver: set this to true or false
+  unrs-resolver: false
 onlyBuiltDependencies:
   - esbuild

@@ -5,10 +5,13 @@
 	"main": "app.ts",
 	"type": "module",
 	"scripts": {
+		"test": "NODE_OPTIONS=--experimental-vm-modules jest",
+		"test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
+		"test:coverage": "NODE_OPTIONS=--experimental-vm-modules jest --coverage",
 		"dev": "tsx watch --clear-screen src/app.ts",
 		"typecheck": "tsc --noEmit",
-		"build": "rimraf ./dist && tsc",
-		"start": "npm run build && node dist/app.js"
+		"build": "rimraf ./dist && tsc -p tsconfig.build.json",
+		"start": "pnpm run build && node dist/app.js"
 	},
 	"keywords": [],
 	"author": "",
@@ -21,6 +24,7 @@
 		}
 	},
 	"devDependencies": {
+		"@jest/globals": "30.4.1",
 		"@types/jest": "30.0.0",
 		"@types/node": "26.2.0",
 		"@types/nodemailer": "8.0.1",

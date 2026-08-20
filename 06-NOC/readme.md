@@ -30,6 +30,7 @@ Esta app de NOC suele ser útil en todos los lugares donde hayan servicios que n
 - [https://www.npmjs.com/package/cron](https://www.npmjs.com/package/cron): para hacer tareas programáticas con la sintaxis de Cron
 - [https://www.npmjs.com/package/json-server](https://www.npmjs.com/package/json-server): es un buen servicio para hacer pruebas de APIs (está en el 07-json-server)
 - ORM: [https://www.prisma.io/](https://www.prisma.io/)
+- Jest para testing. Ojo `pnpx jest --init` está obsoleto, ahora es `pnpx create-jest`
 
 ### Uso de paquetes para Docker
 

@@ -2,7 +2,11 @@
 	"exclude": ["node_modules", "dist"],
 	// añado "sporte" de prisma ("prisma.config.ts") para que em carguen las .env con
 	// el import { loadEnvFile } from "node:process";
-	"include": ["src", "prisma.config.ts"],
+	// "test" y "jest.config.ts" entran aquí (no en tsconfig.build.json) para que el TS server del
+	// editor y ts-jest los vean con ESTAS opciones. Si quedan fuera del include acaban en un
+	// "inferred project" con la config por defecto y se pierden los tipos (describe/it/expect,
+	// imports de src...). INCLUIR != EMITIR: el build usa tsconfig.build.json, que recorta a src/.
+	"include": ["src", "test", "prisma.config.ts", "jest.config.ts"],
 	// Visit https://aka.ms/tsconfig to read more about this file
 	"compilerOptions": {
 		// File Layout
@@ -38,7 +42,9 @@
 		// "types": [],
 		// For nodejs:
 		// "lib": ["esnext"],
-		"types": ["node"],
+		// "jest" hace falta porque ts-jest lee ESTE mismo tsconfig al compilar los tests:
+		// sin él, describe/it/expect no existirían para TS.
+		"types": ["node", "jest"],
 		// and npm install -D @types/node
 
 		// Other Outputs
