@@ -6,7 +6,7 @@
 	// editor y ts-jest los vean con ESTAS opciones. Si quedan fuera del include acaban en un
 	// "inferred project" con la config por defecto y se pierden los tipos (describe/it/expect,
 	// imports de src...). INCLUIR != EMITIR: el build usa tsconfig.build.json, que recorta a src/.
-	"include": ["src", "test", "prisma.config.ts", "jest.config.ts"],
+	"include": ["src/**/*.ts", "test/**/*.ts", "jest.config.ts"],
 	// Visit https://aka.ms/tsconfig to read more about this file
 	"compilerOptions": {
 		// File Layout
