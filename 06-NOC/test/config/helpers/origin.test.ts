@@ -1,10 +1,17 @@
 import { getOriginFileName } from "../../../src/config/helpers/origin.ts";
 
 describe("origin.ts test", () => {
-	it("should be return the fileName path", () => {
-		const hardcodePath = "origin.ts";
+	const hardcodePath = "origin.ts";
+	const expected = "origin";
+
+	it("should be return the fileName hardcoded path", () => {
 		const path = getOriginFileName(hardcodePath);
 
-		expect(path).toBe(hardcodePath.split(".")[0]);
+		expect(path).toBe(expected);
+	});
+	it("should be return the fileName hardcoded path", () => {
+		const path = getOriginFileName(import.meta.filename);
+
+		expect(path).toBe(expected);
 	});
 });
