@@ -99,6 +99,32 @@ Sustituido por `tsx`:
 4. **tsconfig más estricto que el del curso.** Están activos `exactOptionalPropertyTypes` y `noUncheckedIndexedAccess`, que no salen en el `tsc --init` del gist. Aparecerán errores que en el vídeo no hay (p. ej. `array[0]` es `T | undefined`). Es más correcto; si molesta, se desactivan.
 5. **Si en algún momento entra TypeORM** (decoradores): quitar `verbatimModuleSyntax`, porque borra los `import type` y deja vacía la metadata de `emitDecoratorMetadata`.
 
+### Mongo con volumen nombrado, no bind mount
+
+El gist monta los datos de Mongo en una carpeta del proyecto (`./mongo:/data/db`). En macOS eso hace que el contenedor entre en un bucle de reinicios:
+
+```
+/data/db/WiredTiger.wt: handle-open: open  →  "Operation not permitted"
+Failed to start up WiredTiger under any compatibility version
+```
+
+WiredTiger necesita un lock exclusivo sobre sus ficheros al arrancar, y una carpeta de macOS vista desde el contenedor (VirtioFS) no soporta esa operación. Mongo aborta antes que arriesgarse a corromper datos, `restart: always` lo revive y vuelve a morir. No son permisos ni la versión de la imagen: con `chmod -R a+rwX` y con `mongo:7` / `mongo:8` falla igual.
+
+La solución es guardar los datos **dentro** de Docker, sobre ext4 real:
+
+```yaml
+mongo-db:
+  volumes:
+    - mongo-data:/data/db   # sin ./ → volumen nombrado, no ruta del host
+
+volumes:
+  mongo-data:
+```
+
+Docker decide por el primer carácter: si empieza por `./` o `/` es una ruta del host (bind mount); si no, es un volumen que gestiona él. Postgres sí funciona con bind mount porque su almacenamiento no depende de ese locking.
+
+Persiste igual entre `down` y `up`; solo lo borra `docker compose down -v`. Para inspeccionar los datos, `docker compose exec mongo-db mongosh` o Compass contra `localhost:27017`.
+
 ### Notas de pnpm
 
 - `pnpm-workspace.yaml` con `onlyBuiltDependencies: [esbuild]`. pnpm bloquea por defecto los scripts de instalación de las dependencias (protección contra supply chain) y esbuild —que usa tsx por debajo— necesita el suyo para dejar listo su binario nativo. En pnpm 11 esta config **ya no se lee desde package.json**, va en este fichero.
