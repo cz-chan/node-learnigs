@@ -5,9 +5,9 @@
 	"main": "app.ts",
 	"type": "module",
 	"scripts": {
-		"test": "pnpm run docker:test && NODE_OPTIONS=--experimental-vm-modules jest",
-		"test:watch": "pnpm run docker:test && NODE_OPTIONS=--experimental-vm-modules jest --watch",
-		"test:coverage": "pnpm run docker:test && NODE_OPTIONS=--experimental-vm-modules jest --coverage",
+		"test": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest",
+		"test:watch": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --watch",
+		"test:coverage": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --coverage",
 		"docker:test": "docker compose -f docker-compose.test.yml --env-file .env.test up -d",
 		"docker:test:down": "docker compose -f docker-compose.test.yml --env-file .env.test down",
 		"dev": "tsx watch --clear-screen src/app.ts",
