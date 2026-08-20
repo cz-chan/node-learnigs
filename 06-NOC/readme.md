@@ -7,7 +7,8 @@ Comando para la copia del proyecto:
 2. Configurar las variables de entorno
 3. Ejecutar el comando `pnpm install`
 4. Levantar las bases de datos con `docker compose up -d`
-5. pnpm dev
+5. Ejecutar el comando `pnpx prisma migrate dev` para generar las migraciones
+6. pnpm dev
 ```
 
 La arquitectura que vamos a usar es laClean Architecture + Repository Pattern a través de: Entities, Use Cases, Presenters y Data Bases.
@@ -115,7 +116,7 @@ La solución es guardar los datos **dentro** de Docker, sobre ext4 real:
 ```yaml
 mongo-db:
   volumes:
-    - mongo-data:/data/db   # sin ./ → volumen nombrado, no ruta del host
+    - mongo-data:/data/db # sin ./ → volumen nombrado, no ruta del host
 
 volumes:
   mongo-data:
