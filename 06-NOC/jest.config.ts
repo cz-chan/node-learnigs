@@ -35,6 +35,9 @@ const config: Config = {
 		"^(\\.{1,2}/.*)\\.js$": "$1",
 	},
 
+	// Carga .env.test en cada worker antes de los tests (ver test/setup-env.ts).
+	setupFiles: ["<rootDir>/test/setup-env.ts"],
+
 	// Indicates whether the coverage information should be collected while executing the test
 	collectCoverage: true,
 
