@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("envs.plugin.ts", () => {
 	it("should return envs options", () => {
-		console.log(envs);
+		// console.log(envs);
 
 		expect(envs).toEqual({
 			PORT: 3000,

@@ -66,7 +66,7 @@ describe("log.model tests", () => {
 
 	it("should return the schema object", () => {
 		const schema = LogMongooseModel.schema.obj;
-		console.log(schema);
+		// console.log(schema);
 
 		expect(schema).toEqual(
 			expect.objectContaining({
