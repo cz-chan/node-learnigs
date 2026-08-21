@@ -21,14 +21,14 @@ export class CheckMultipleServices implements CheckMultipleServicesUseCase {
 		La única diferencia con el check-service.use-case.ts es que este logRepository
 		tiene que recibir un array ya que tiene que poder enviar a más de un proveedor
     */
-		private readonly logRepository: LogRepository[],
+		private readonly logRepositories: LogRepository[],
 		private readonly successCallback: SuccessCallback,
 		private readonly errorCallback: ErrorCallback,
 	) {}
 
 	// este método es para poder pasar el conjunto de logs como un log
 	private callLogs(log: LogEntity) {
-		this.logRepository.forEach((logRepo) => {
+		this.logRepositories.forEach((logRepo) => {
 			logRepo.saveLog(log);
 		});
 	}
