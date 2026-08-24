@@ -34,7 +34,7 @@ export class FileSystemDataSource implements LogDatasource {
 	};
 
 	async saveLog(newLog: LogEntity): Promise<boolean | void> {
-		const logAsJSON = `${JSON.stringify(newLog)}}\n`; // paso el log a JSON
+		const logAsJSON = `${JSON.stringify(newLog)}\n`; // paso el log a JSON
 
 		/* 
     appendFileSync añade una única línea al final, no lee todo el archivo
@@ -82,6 +82,7 @@ export class FileSystemDataSource implements LogDatasource {
 		// todas las líneas contienen un '\n' que hace salto de línea por lo que podemos partir por ahí
 		const stringLogs = content
 			.split("\n")
+			.filter((log) => log !== "")
 			.map((log) => LogEntity.fromJSON(log));
 
 		// forma corta -> lo que regresa del map se lo manda a la función fromJSON
