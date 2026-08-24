@@ -13,6 +13,12 @@ const serverityEnumAdapter = {
 	high: SeverityLevel.HIGH,
 };
 
+const severityEnumAdapterToLowercase = {
+	[SeverityLevel.LOW]: "low",
+	[SeverityLevel.MEDIUM]: "medium",
+	[SeverityLevel.HIGH]: "high",
+};
+
 export class PostgresLogDatasource implements LogDatasource {
 	async saveLog(log: LogEntity): Promise<boolean | void> {
 		const levelAdapter = serverityEnumAdapter[log.level];
@@ -37,6 +43,12 @@ export class PostgresLogDatasource implements LogDatasource {
 			where: { level },
 		});
 
-		return dbLog.map((dbLog) => LogEntity.fromObject(dbLog));
+		return dbLog.map((dbLog) =>
+			LogEntity.fromObject({
+				...dbLog,
+				level: severityEnumAdapterToLowercase[dbLog.level],
+				// he necesitado crear un adaptador para que los tests pasen ya que solo permite lowercase
+			}),
+		);
 	}
 }
