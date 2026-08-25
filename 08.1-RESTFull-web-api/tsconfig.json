@@ -1,0 +1,79 @@
+{
+	"exclude": ["node_modules", "dist"],
+	// añado "sporte" de prisma ("prisma.config.ts") para que em carguen las .env con
+	// el import { loadEnvFile } from "node:process";
+	// "test" y "jest.config.ts" entran aquí (no en tsconfig.build.json) para que el TS server del
+	// editor y ts-jest los vean con ESTAS opciones. Si quedan fuera del include acaban en un
+	// "inferred project" con la config por defecto y se pierden los tipos (describe/it/expect,
+	// imports de src...). INCLUIR != EMITIR: el build usa tsconfig.build.json, que recorta a src/.
+	"include": ["src/**/*.ts"],
+	// Visit https://aka.ms/tsconfig to read more about this file
+	"compilerOptions": {
+		// File Layout
+		// tengo que quitar estos y ponerlos en el tsconfig.build por prisma
+		// "rootDir": "src",
+		// "outDir": "dist/",
+
+		// Environment Settings
+		// See also https://aka.ms/tsconfig/module
+		"module": "nodenext",
+		"target": "esnext",
+
+		/*
+		 * Estos dos flags van SIEMPRE juntos y sirven para poder escribir los imports con la
+		 * extensión real del archivo (./config/envs.ts) en vez de la del compilado (.js).
+		 *
+		 * ¿Por qué hace falta configurar algo? Porque con "module": "nodenext" el import lleva
+		 * extensión obligatoria (ESM no adivina el archivo como hacía CommonJS), y esa ruta no la
+		 * lee TypeScript: la lee Node al ejecutar el JS de dist/. Por defecto tsc NO reescribe los
+		 * especificadores, los copia tal cual, así que un "./config/envs.ts" acabaría igual en
+		 * dist/app.js y Node buscaría un .ts que allí no existe. Por eso sin estos flags TS da el
+		 * error TS5097 y te obliga a escribir .js.
+		 *
+		 * allowImportingTsExtensions:      permite escribir la extensión .ts en el import.
+		 * rewriteRelativeImportExtensions: al emitir, cambia esas .ts por .js, dejando dist/ válido.
+		 *
+		 * Solo se reescriben las rutas relativas (./ y ../); los paquetes de node_modules no se
+		 * tocan. Y allowImportingTsExtensions por sí solo exige no emitir (--noEmit), es el
+		 * rewrite el que hace que `pnpm build` siga funcionando. Ambos requieren TS >= 5.7.
+		 */
+		"allowImportingTsExtensions": true,
+		"rewriteRelativeImportExtensions": true,
+		// "types": [],
+		// For nodejs:
+		// "lib": ["esnext"],
+		// "jest" hace falta porque ts-jest lee ESTE mismo tsconfig al compilar los tests:
+		// sin él, describe/it/expect no existirían para TS.
+		"types": [
+			"node"
+			// "jest"
+		],
+		// and npm install -D @types/node
+
+		// Other Outputs
+		"sourceMap": true,
+		"declaration": true,
+		"declarationMap": true,
+
+		// Stricter Typechecking Options
+		"noUncheckedIndexedAccess": true,
+		"exactOptionalPropertyTypes": true,
+
+		// Style Options
+		// "noImplicitReturns": true,
+		// "noImplicitOverride": true,
+		// "noUnusedLocals": true,
+		// "noUnusedParameters": true,
+		// "noFallthroughCasesInSwitch": true,
+		// "noPropertyAccessFromIndexSignature": true,
+
+		// Recommended Options
+		"strict": true,
+		"jsx": "react-jsx",
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true,
+		"noUncheckedSideEffectImports": true,
+		"moduleDetection": "force",
+		"skipLibCheck": true
+	}
+}
