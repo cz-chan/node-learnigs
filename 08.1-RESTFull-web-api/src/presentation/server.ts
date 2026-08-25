@@ -25,6 +25,10 @@ export class Server {
 	}
 
 	async start() {
+		// middleware (parseo de la info que viene en el body y la pasa a json)
+		this.app.use(experss.json()); // cualquier petición (pasa por aquí) y si tiene body, lo serializa en json -> en formato raw
+		this.app.use(experss.urlencoded({ extended: true })); // permite que el formato x-www-form-urlencoded pueda ser enviado en los headers y lo parsee
+
 		// para servir lo que hay en la carpeta pulic tenemos que hacer/configurar un 'middleware'
 		this.app.use(experss.static(this.publicPath));
 
