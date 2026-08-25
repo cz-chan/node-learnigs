@@ -29,6 +29,9 @@ export class Server {
 		this.app.use(experss.static(this.publicPath));
 
 		//ROUTES -> pasan a ser parte del routes.ts
+		// hay que registrarlas ANTES del comodín, si no el '/{*splat}' se las come
+		this.app.use(this.routes);
+
 		// this.app.get("/api/todos", (req, resp) => {
 		// 	return resp.json([
 		// 		{ id: 1, text: "Buy milk", createdAt: new Date() },
