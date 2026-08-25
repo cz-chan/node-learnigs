@@ -58,6 +58,9 @@ export function getPassword(key: string): string {
 }
 
 export const envs = {
+	// donde está corriendo en desarrollo la app
 	PORT: getPort("PORT"),
+
+	// la ruta donde están todos los archivos (UI) que el usuario ve
 	PUBLIC_PATH: getString("PUBLIC_PATH"),
 } as const;
