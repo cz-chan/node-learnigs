@@ -12,3 +12,5 @@ Es decir: el servidor REST no sabe nada de "recargar poco o mucho" — simplemen
 ## Instalaciones
 
 - [Express](https://expressjs.com/) pero otras librerías más modernas y con las mismas funcionalidades (aunque menos comunidad y plugins) es [Fastify](https://fastify.dev/)
+
+- [Railway](https://railway.com/) para hacer el despliegue por ejemplo
