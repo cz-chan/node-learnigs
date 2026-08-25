@@ -24,6 +24,9 @@ export class TodoRoutes {
 		// routes.get("/", todoController.getTodos); // es lo mismo pero simplificado
 		router.get("/", (req, resp) => todoController.getTodos(req, resp));
 
+		//":id" sintaxis especial de express y es la ruta que dice que vamos a poder recibir un id
+		router.get("/:id", (req, resp) => todoController.getTodoById(req, resp));
+
 		return router;
 	}
 }
