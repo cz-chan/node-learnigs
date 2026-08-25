@@ -44,4 +44,11 @@ export class TodoController {
 
 		resp.json({ id });
 	};
+
+	public createTodo = (req: Request, resp: Response) => {
+		// los ids los debería crear SIEMPRE el backend (uuid es excepción y condiciones especiales)
+		const body = req.body; // lo más común es que sea un json el body pero aún así hay qeu explicitarlo
+
+		resp.json(body);
+	};
 }

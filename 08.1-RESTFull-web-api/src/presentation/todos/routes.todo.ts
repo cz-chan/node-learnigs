@@ -27,6 +27,9 @@ export class TodoRoutes {
 		//":id" sintaxis especial de express y es la ruta que dice que vamos a poder recibir un id
 		router.get("/:id", (req, resp) => todoController.getTodoById(req, resp));
 
+		// método de post
+		router.post("/", todoController.createTodo);
+
 		return router;
 	}
 }
