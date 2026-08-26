@@ -5,9 +5,9 @@
 	"main": "index.js",
 	"scripts": {
 		"predev": "lsof -ti:8080 | xargs kill -9 2>/dev/null; true",
-		"dev": "pnpm predev && node --harmony-temporal --watch src/app.ts",
+		"dev": "pnpm predev && node --watch src/app.ts",
 		"build": "rimraf ./dist && tsc -p tsconfig.build.json",
-		"start": "pnpm build && node --harmony-temporal dist/app.js",
+		"start": "pnpm build && node dist/app.js",
 		"contract:emit": "prisma-cli contract emit"
 	},
 	"keywords": [],
@@ -32,6 +32,7 @@
 	},
 	"dependencies": {
 		"@prisma/orm-postgres": "8.0.0-rc.6",
-		"express": "5.2.1"
+		"express": "5.2.1",
+		"temporal-polyfill": "^1.0.4"
 	}
 }
