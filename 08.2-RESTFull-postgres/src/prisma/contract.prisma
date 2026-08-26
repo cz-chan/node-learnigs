@@ -1,0 +1,9 @@
+// use prisma-next
+
+
+model Todo {
+  id          Int         @id @default(autoincrement())
+  text        VarChar
+  completedAt Timestamp?
+  @@map("todo")
+}

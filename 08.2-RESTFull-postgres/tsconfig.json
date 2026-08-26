@@ -45,9 +45,8 @@
 		// "jest" hace falta porque ts-jest lee ESTE mismo tsconfig al compilar los tests:
 		// sin él, describe/it/expect no existirían para TS.
 		"types": [
-			"node"
-			// "jest"
-		],
+   "node"
+  ],
 		// and npm install -D @types/node
 
 		// Other Outputs
@@ -74,6 +73,7 @@
 		"isolatedModules": true,
 		"noUncheckedSideEffectImports": true,
 		"moduleDetection": "force",
-		"skipLibCheck": true
+		"skipLibCheck": true,
+		"resolveJsonModule": true
 	}
 }
