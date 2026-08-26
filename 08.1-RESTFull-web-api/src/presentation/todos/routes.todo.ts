@@ -30,6 +30,12 @@ export class TodoRoutes {
 		// método de post
 		router.post("/", todoController.createTodo);
 
+		// método de put
+		router.put("/:id", todoController.updateTodo);
+
+		// método de delete
+		router.delete("/:id", todoController.deleteTodo);
+
 		return router;
 	}
 }
