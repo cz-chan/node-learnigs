@@ -22,7 +22,7 @@ Es decir: el servidor REST no sabe nada de "recargar poco o mucho" — simplemen
 
 - [Railway](https://railway.com/) para hacer el despliegue por ejemplo
 
-- [Prisma]() para conexión entre Node y la DB de postgres
+- [Prisma](https://www.prisma.io/) para conexión entre Node y la DB de postgres
 
 - Docker para crear las imágenes
 
