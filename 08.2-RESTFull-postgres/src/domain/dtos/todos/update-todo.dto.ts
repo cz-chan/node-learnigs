@@ -72,6 +72,6 @@ export class UpdateTodoDTO {
 			}
 		}
 
-		return [undefined, new UpdateTodoDTO(id, text, completedAt)];
+		return [undefined, new UpdateTodoDTO(id, text, newCompletedAt)];
 	}
 }
