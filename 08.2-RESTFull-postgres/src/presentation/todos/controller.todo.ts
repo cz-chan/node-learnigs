@@ -1,10 +1,15 @@
 // lugar donde controlas las peticiones, el CRUD
 
 import type { Request, Response } from "express"; // deben ser de express
-import { db } from "../../prisma/db.ts";
 import { CreateTodoDTO } from "../../domain/dtos/todos/create-todo.dto.ts";
 import { UpdateTodoDTO } from "../../domain/dtos/todos/update-todo.dto.ts";
+import { CustomError } from "../../domain/errors/custom.error.ts";
 import type { TodoRepository } from "../../domain/repositories/todo.repository.ts";
+import { CreateTodo } from "../../domain/use-cases/todo/create-todo.use-case.ts";
+import { DeleteTodo } from "../../domain/use-cases/todo/delete-todo.use-case.ts";
+import { GetAllTodos } from "../../domain/use-cases/todo/get-all-todos.use-case.ts";
+import { GetTodo } from "../../domain/use-cases/todo/get-todo.use-case.ts";
+import { UpdateTodo } from "../../domain/use-cases/todo/update-todo.use-case.ts";
 
 export class TodoController {
 	//* DI (denpendency injection) por lo que no van a haber métodos estáticos
@@ -21,62 +26,83 @@ export class TodoController {
 		this.todoRepository = todoRepository;
 	}
 
-	public getTodos = async (req: Request, resp: Response) => {
-		const todos = await this.todoRepository.getAll();
+	/*
+	 * El id llega siempre como string por la URL. Lanza en vez de devolver null para
+	 * que el error salga por el mismo sitio que todos los demás (el errorHandler).
+	 * Number.isInteger y no isNaN: +"1.5" y +" " pasarían un isNaN.
+	 */
+	private parseId = (raw: string | string[] | undefined): number => {
+		// req.params.id es string | string[] | undefined: los wildcards ({*splat}) dan arrays
+		const id = Array.isArray(raw) ? NaN : Number(raw);
 
-		return resp.json(todos);
+		if (!raw || !Number.isInteger(id) || id < 1)
+			throw CustomError.badRequest(`The id "${raw}" must be a valid number`);
+
+		return id;
+	};
+
+	/*
+	 * express recomendaba (<v5) NO USAR métodos async en estas funciones, ahora ya se
+	 * puede por el tema de errores: Express 5 llama a next(err) solo cuando un handler
+	 * async rechaza o lanza, así que no hay try/catch ni .catch() en todo el archivo,
+	 * todo cae en el errorHandler.
+	 * Ver: expressjs.com/en/guide/migrating-5.html -> "Rejected promises"
+	 */
+	public getTodos = async (_req: Request, resp: Response) => {
+		const todos = await new GetAllTodos(this.todoRepository).execute();
+
+		resp.json(todos);
 	};
 
 	public getTodoById = async (req: Request, resp: Response) => {
-		const raw = req.params.id;
-		const id = raw === undefined || isNaN(+raw) ? null : +raw;
+		const id = this.parseId(req.params.id);
 
-		if (id === null) return resp.status(400).json({ error: "Invalid ID" });
+		const todo = await new GetTodo(this.todoRepository).execute(id);
 
-		try {
-			const todo = await this.todoRepository.getByID(id);
-			return resp.json(todo); // tienes que poner el return pq una vez que acabe, no hay nada más que ejecutar, pero si hubiera algo después del trycatch, no puedes colocarlo y tendrías que cambiar a otro
-		} catch (error) {
-			resp.status(400).json({ error });
-		}
+		resp.json(todo);
 	};
 
 	public createTodo = async (req: Request, resp: Response) => {
 		const [error, createTodoDto] = CreateTodoDTO.create(req.body);
+		/*
+		 * compruebo el DTO y no el error: al desestructurar la tupla en dos consts,
+		 * TS pierde la correlación entre ambas ramas de [string, undefined] | [undefined, DTO]
+		 * (solo la mantiene si el discriminante es un tipo literal, y "string" no lo es),
+		 * así que comprobar "error" no estrecharía "createTodoDto". El ?? cubre el hueco.
+		 */
+		if (!createTodoDto)
+			throw CustomError.badRequest(error ?? "Invalid body for a todo");
 
-		if (!createTodoDto) return resp.status(400).json({ error: error });
+		const todo = await new CreateTodo(this.todoRepository).execute(
+			createTodoDto,
+		);
 
-		const todo = await this.todoRepository.create(createTodoDto);
 		resp.json(todo);
 	};
 
 	public updateTodo = async (req: Request, resp: Response) => {
-		const raw = req.params.id; // id crudo, sea lo que sea
-		const id = raw === undefined || isNaN(+raw) ? null : +raw;
+		// aquí no llamo a parseId: UpdateTodoDTO.update() ya valida el id
+		const [error, updatedTodoDto] = UpdateTodoDTO.update({
+			id: req.params.id,
+			...req.body, // como se firma se desestruc.
+		});
+		// mismo motivo que en createTodo: compruebo el DTO, no el error
+		if (!updatedTodoDto)
+			throw CustomError.badRequest(error ?? "Invalid body for a todo");
 
-		const [error, updatedTodoDto] = UpdateTodoDTO.update({ id, ...req.body }); // como se firma se desestruc.
-		if (!updatedTodoDto) return resp.status(400).json({ error: error });
+		const todo = await new UpdateTodo(this.todoRepository).execute(
+			updatedTodoDto,
+		);
 
-		try {
-			const todo = await this.todoRepository.updateByID(updatedTodoDto);
-			return resp.json(todo); // tienes que poner el return pq una vez que acabe, no hay nada más que ejecutar, pero si hubiera algo después del trycatch, no puedes colocarlo y tendrías que cambiar a otro
-		} catch (error) {
-			resp.status(400).json({ error });
-		}
+		resp.json(todo);
 	};
 
 	public deleteTodo = async (req: Request, resp: Response) => {
-		const raw = req.params.id; // id crudo, sea lo que sea
-		const id = raw === undefined || isNaN(+raw) ? null : +raw;
+		const id = this.parseId(req.params.id);
 
-		if (id === null) return resp.status(400).json({ error: "Invalid ID" });
+		// el datasource ya lanza el 404 si no existe
+		const todo = await new DeleteTodo(this.todoRepository).execute(id);
 
-		// const todo = todos.find((todo) => todo.id === id);
-		const deletedTodo = await this.todoRepository.deleteByID(id);
-
-		if (!deletedTodo)
-			return resp.status(404).json({ error: `Todo with id ${id} not found` });
-
-		resp.json(deletedTodo);
+		resp.json(todo);
 	};
 }
