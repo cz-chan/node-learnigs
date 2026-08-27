@@ -1,5 +1,7 @@
+import compression from "compression";
 import experss, { Router } from "express";
 import path from "node:path";
+import { errorHandler } from "./middlewares/error.middleware.ts";
 
 export interface Options {
 	routes: Router; // necesito un router de express para servir las rutas en el server
@@ -33,6 +35,9 @@ export class Server {
 
 		this.app.use(this.routes);
 
+		// middleware que express recomienda instalar para hacer compresiones
+		this.app.use(compression());
+
 		this.app.get("/{*splat}", (req, resp) => {
 			const indexPath = path.resolve(this.publicPath, "index.html");
 
@@ -40,6 +45,12 @@ export class Server {
 
 			return;
 		});
+
+		/*
+		 * SIEMPRE el último use(): Express recorre la pila en orden de registro,
+		 * así que solo captura lo que se lanza ANTES de él.
+		 */
+		this.app.use(errorHandler);
 
 		this.app.listen(this.port, () => {
 			console.log(`Server running in port ${this.port}`);
