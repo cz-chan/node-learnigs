@@ -229,3 +229,10 @@ export class TodoController {
 		resp.json(todo);
 	};
 }
+
+/**
+ * Los únicos dos métodos que necesitarían un DTO son el update y el create
+ * ya que son los que necesitan properties que se les pasen para actualizar
+ * o crear algo nuevo. Son simplemente métodos de consulta y eliminación
+ * que con el simple id, lo hacen (no se modifica nada)
+ */
