@@ -6,9 +6,10 @@
 	"scripts": {
 		"predev": "lsof -ti:8080 | xargs kill -9 2>/dev/null; true",
 		"dev": "pnpm predev && node --watch src/app.ts",
-		"build": "rimraf ./dist && tsc -p tsconfig.build.json",
+		"build": "rimraf ./dist && tsc -p tsconfig.build.json && pnpm run prisma:migrate:prod",
 		"start": "pnpm build && node dist/app.js",
-		"contract:emit": "prisma-cli contract emit"
+		"contract:emit": "prisma-cli contract emit",
+		"prisma:migrate:prod": "prisma migrate deploy"
 	},
 	"keywords": [],
 	"author": "",
