@@ -26,6 +26,8 @@ Es decir: el servidor REST no sabe nada de "recargar poco o mucho" — simplemen
 
 - Docker para crear las imágenes
 
+-[compression](https://www.npmjs.com/package/compression)
+
 ## Ejemplos
 
 - Como se usan las distintas APIREST con [themoviedb.org](https://developer.themoviedb.org/reference/getting-started)
