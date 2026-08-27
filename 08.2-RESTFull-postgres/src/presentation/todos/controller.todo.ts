@@ -2,6 +2,7 @@
 
 import type { Request, Response } from "express"; // deben ser de express
 import { db } from "../../prisma/db.ts";
+import { CreateTodoDTO } from "../../domain/dtos/todos/create-todo.dto.ts";
 
 export class TodoController {
 	//* DI (denpendency injection) por lo que no van a haber métodos estáticos
@@ -27,16 +28,52 @@ export class TodoController {
 	};
 
 	public createTodo = async (req: Request, resp: Response) => {
-		const body = req.body;
-		const { text } = body;
+		/*
+		el body puede ser del tipo que sea y con ello, aquello quetenga el body.
+		no tienes ahora una forma de validar que el body es de tipo body y aquí es
+		donde entran los DTO (data transfer objects) porque sino lo tienes, tendrás
+		que hacer el tipo de validaciones que he hecho en el updated y solo hay 
+		una única variable completedAt, si hubieran 20/30...
+
+		los DTO son: https://www.okta.com/identity-101/dto/ -> son objetos hechos para
+		transferir algún tipo de información. En este caso, esperas que el body sea 
+		convertido a un tipo de objeto que tenga ciertas propiedas y que además, puedas
+		expandirlo.
+
+		un paquete que te ayuda a validar es https://express-validator.github.io/docs/,
+		es un middleware que te ayuda a validar en el server o usar https://Zod.dev
+		*/
+		// const body = req.body; -> no hace falta por la validación con el DTO
+		// const { text } = body;
+
+		//forma "buena" con los DTOs (desestructurando lo que viene en forma de arr)
+		const [error, createTodoDto] = CreateTodoDTO.create(req.body);
+
+		/*
+		Compruebas el DTO y no el error, aunque suene al revés.
+		
+		create() devuelve una UNION de tuplas: [string, undefined] | [undefined, DTO].
+		Al destructurarla, TS sólo relaciona los dos elementos entre sí si el elemento
+		por el que pregunto tiene un "unit type" (literal, null, undefined, booleano).
+		`error` es string, que NO lo es, así que `if (error)` estrecha error y deja el
+		dto como DTO | undefined -> TS18048 al usarlo abajo.
+		
+		`createTodoDto` sí es DTO | undefined, y `if (!createTodoDto)` estrecha esa misma
+		variable de forma directa: después del return, aquí abajo, ya es un DTO.
+		
+		if (error) return resp.status(400).json({ error: error });  -> es lo mismo que lo de abajo, 
+		pero de esta forma me da error al validar porque puede o no llegar el DTO
+		 */
+		if (!createTodoDto) return resp.status(400).json({ error: error });
 
 		// la nueva versión de Prisma no importa Primsa sino db
 		const todo = await db.orm.public.Todo.create({
-			text: text,
+			// text: text,
+			text: createTodoDto.text,
 		});
 
-		if (!text)
-			return resp.status(400).json({ error: "Text property is required" });
+		// if (!text) -> ya no hace falta porque estoy desestructurando con el error del DTO
+		// 	return resp.status(400).json({ error: "Text property is required" });
 
 		// const newTodo = {
 		// 	id: todos.length + 1, // esto es falla de seguridad porque pueden haber 2 personas insertando a la vez
