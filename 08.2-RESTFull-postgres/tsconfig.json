@@ -6,7 +6,7 @@
 	// editor y ts-jest los vean con ESTAS opciones. Si quedan fuera del include acaban en un
 	// "inferred project" con la config por defecto y se pierden los tipos (describe/it/expect,
 	// imports de src...). INCLUIR != EMITIR: el build usa tsconfig.build.json, que recorta a src/.
-	"include": ["src/**/*.ts"],
+	"include": ["src/**/*.ts", "test/**/*.ts", "jest.config.ts"],
 	// Visit https://aka.ms/tsconfig to read more about this file
 	"compilerOptions": {
 		// File Layout
@@ -44,9 +44,7 @@
 		// "lib": ["esnext"],
 		// "jest" hace falta porque ts-jest lee ESTE mismo tsconfig al compilar los tests:
 		// sin él, describe/it/expect no existirían para TS.
-		"types": [
-   "node"
-  ],
+		"types": ["node", "jest"],
 		// and npm install -D @types/node
 
 		// Other Outputs
