@@ -6,12 +6,12 @@
 	"type": "module",
 	"scripts": {
 		"docker:test:down": "docker compose -f docker-compose.test.yml --env-file .env.test down",
-		"docker:dev": "docker compose -f docker-compose.test.yml --env-file .env.test down && docker compose up -d",
-		"docker:test": "docker compose down && docker compose -f docker-compose.test.yml --env-file .env.test up -d",
+		"docker:dev": "docker compose -f docker-compose.test.yml --env-file .env.test down && docker compose up -d --wait",
+		"docker:test": "docker compose down && docker compose -f docker-compose.test.yml --env-file .env.test up -d --wait",
 		"test": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest",
 		"test:watch": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --watch",
 		"test:coverage": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --coverage",
-		"dev": "pnpm run docker:dev && tsx watch --clear-screen src/app.ts",
+		"dev": "pnpm run docker:dev && trap 'docker compose stop' EXIT && tsx watch --clear-screen src/app.ts",
 		"typecheck": "tsc --noEmit",
 		"build": "rimraf ./dist && tsc -p tsconfig.build.json",
 		"start": "pnpm run build && node dist/app.js"
