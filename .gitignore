@@ -21,6 +21,7 @@ DS_Store
 # envs
 .env
 .env.production
+.env.test
 
 # mongo
 mongo/
