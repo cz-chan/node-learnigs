@@ -77,7 +77,7 @@ export class TodoController {
 			createTodoDto,
 		);
 
-		resp.json(todo);
+		resp.status(201).json(todo); // la creación es un 201, por defecto, si no se pone, es 200
 	};
 
 	public updateTodo = async (req: Request, resp: Response) => {
