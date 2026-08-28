@@ -26,7 +26,7 @@ export function getNumber(key: string): number {
 	return value;
 }
 
-function getPort(key: string): number {
+export function getPort(key: string): number {
 	const value = getNumber(key);
 
 	if (!Number.isInteger(value) || value < 0 || value > 65535)
@@ -51,7 +51,9 @@ export function getPassword(key: string): string {
 	const value = getString(key);
 
 	if (value.length < 16) {
-		throw new Error("Password must contain at least 16 characters");
+		throw new Error(
+			`Password must contain at least 16 characters. Your pass contain only ${key.length}`,
+		);
 	}
 
 	return value;
