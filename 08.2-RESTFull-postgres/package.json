@@ -14,7 +14,8 @@
 		"test": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest",
 		"test:watch": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --watch",
 		"test:coverage": "pnpm run docker:test && NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --coverage",
-		"docker:test": "docker compose down && docker compose -f docker-compose.test.yml --env-file .env.test up -d --wait",
+		"docker:test": "docker compose down && docker compose -f docker-compose.test.yml --env-file .env.test up -d --wait && pnpm run prisma:migrate:test",
+		"prisma:migrate:test": "prisma db update -y --db \"$(node --env-file=.env.test -p 'process.env.POSTGRES_URL')\"",
 		"docker:test:down": "docker compose -f docker-compose.test.yml --env-file .env.test down",
 		"docker:dev": "docker compose -f docker-compose.test.yml --env-file .env.test down && docker compose up -d --wait"
 	},
