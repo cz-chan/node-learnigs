@@ -27,7 +27,9 @@ export class CreateTodoDTO {
 		const { text } = props;
 		// validación de las props
 
-		if (!text) return ["Text property is required", undefined];
+		if (!text || text.length === 0)
+			// tp queremos que se pueda crear un text vacio
+			return ["Text property is required", undefined];
 
 		return [undefined, new CreateTodoDTO(text)];
 	}
