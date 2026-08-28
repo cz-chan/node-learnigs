@@ -1,0 +1,23 @@
+name: restfull-postgres-test
+
+services:
+  postgres-db:
+    image: postgres:15.3
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: # volumen nombrado y NO bind mount: en macOS el ./carpeta local da
+      # "data directory has wrong ownership" al arrancar postgres. Además así el
+      # `down -v` borra la BD de test entera de un tirón.
+      - postgres-data-test:/var/lib/postgresql/data
+    ports:
+      - 5432:5432
+
+volumes:
+  postgres-data-test:
