@@ -41,7 +41,7 @@ export class TodoDatasourceImpl implements TodoDatasource {
 		}).update(updateTodoDTO.values);
 
 		if (!updatedTodo)
-			throw CustomError.internal(
+			throw CustomError.badRequest(
 				`todo with id ${updateTodoDTO.id} was not possible to update it`,
 			);
 
