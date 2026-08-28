@@ -30,6 +30,7 @@
 	},
 	"type": "module",
 	"devDependencies": {
+		"@jest/globals": "30.4.1",
 		"@prisma/cli": "8.0.0-rc.9",
 		"@prisma/cli-engine": "0.3.0",
 		"@types/compression": "1.8.1",
