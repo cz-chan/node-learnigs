@@ -1,0 +1,10 @@
+{
+	"extends": "./tsconfig.json",
+	"include": ["src/**/*.ts"],
+	"exclude": ["node_modules", "dist", "test", "**/*.test.ts", "**/*.spec.ts"],
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "dist/",
+		"noEmit": false
+	}
+}
