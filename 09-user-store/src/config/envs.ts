@@ -15,8 +15,8 @@ function getString(key: string): string {
 }
 
 export function getNumber(key: string): number {
-	const raw = getString(key);
-	const value = Number(raw);
+	const raw = getString(key); // valido que viene como string
+	const value = Number(raw); // la paso a Number
 
 	if (Number.isNaN(value))
 		throw new Error(
@@ -26,7 +26,7 @@ export function getNumber(key: string): number {
 }
 
 function getPort(key: string): number {
-	const value = getNumber(key);
+	const value = getNumber(key); // no me hace falta validar si viene porque ya lo haces en el getNumber con el getString
 
 	if (!Number.isInteger(value) || value < 0 || value > 65535)
 		throw new Error(
@@ -37,7 +37,7 @@ function getPort(key: string): number {
 
 export function getEmail(key: string): string {
 	const validateEmailWithRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/gi;
-	const value = getString(key);
+	const value = getString(key); // ya se valida si viene con el getString
 
 	if (!validateEmailWithRegex.test(value))
 		throw new Error(
@@ -47,7 +47,7 @@ export function getEmail(key: string): string {
 }
 
 export function getPassword(key: string): string {
-	const value = getString(key);
+	const value = getString(key); // ya se valida si viene con el getString
 
 	if (value.length < 16) {
 		throw new Error("Password must contain at least 16 characters");
@@ -59,4 +59,8 @@ export function getPassword(key: string): string {
 export const envs = {
 	PORT: getPort("PORT"),
 	PUBLIC_PATH: getString("PUBLIC_PATH"),
+
+	// variables para mongoose
+	MONGO_URL: getString("MONGO_URL"),
+	MONGO_DB_NAME: getString("MONGO_DB_NAME"),
 } as const;
