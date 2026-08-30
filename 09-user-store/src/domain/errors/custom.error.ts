@@ -26,6 +26,11 @@ export class CustomError extends Error {
 		return new CustomError(404, message);
 	}
 	static internalServer(message: string) {
+		/*
+		esto sería útil guardarlo en winston o algún loggger porque son 
+		errores de servidor qeu son útiles tener bajo control para revisar
+		*/
+		// console.log(message)
 		return new CustomError(500, message);
 	}
 }
