@@ -1,3 +1,4 @@
+import { BcryptAdapter } from "../../config/bcrypt/bcrypt.adapter.ts";
 import { UserModel } from "../../data/mongodb/models/user.model.ts";
 import type { RegisterUserDTO } from "../../domain/dtos/auth/register-user.dto.ts";
 import { UserEntity } from "../../domain/entities/user.entity.ts";
@@ -35,6 +36,7 @@ export class AuthService {
 	 * es decir, al hacer la instancia), la forma 2 lo lleva puesto de fábrica.
 	 */
 
+	// en arquitectura limpia, el registerUser debería ser UN CASO DE USO y no un servicio
 	public async registerUser(registerUserDTO: RegisterUserDTO) {
 		const hasEmailExist = await UserModel.findOne({
 			email: registerUserDTO.email,
@@ -45,12 +47,11 @@ export class AuthService {
 		// siempre teines que hacerlo a través de un necesitas trycatch
 		try {
 			const user = new UserModel(registerUserDTO); // esto crea nuestro usuario
-			await user.save(); // <- esta es la forma de guardar el usuario en la db, con solo esto, nos
+			// await user.save(); // <- esta es la forma de guardar el usuario en la db, con solo esto, nos
 			// devuelve todo el objeto con id y contraseña visible, necesitas encriptarla
 			// (aquí sí debo mandar la password o el hast porque es la forma que tengo
 			// después para validar y comprar la contraseña cuando quiera entrar o cmabiarla)
 
-			const userEntity = UserEntity.fromObj(user).toPublic();
 			/* 
       para que la contraseña no se envie se pueden hacer varias cosas:
 
@@ -69,8 +70,11 @@ export class AuthService {
 
         -> return plainUser;
       */
+			const userEntity = UserEntity.fromObj(user).toPublic();
 
-			// paso 1: encriptar constraseña
+			// paso 1: encriptar constraseña (gracias al bcrypt)
+			user.password = BcryptAdapter.hash(registerUserDTO.password);
+			user.save(); // guardas el user DESPUÉS de encriptar
 
 			// paso 2: usar JWT para mantener la autenticación del usuario
 
