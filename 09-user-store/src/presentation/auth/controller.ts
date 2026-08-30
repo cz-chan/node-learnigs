@@ -2,6 +2,7 @@ import type { Request, Response } from "express"; // deben ser de express
 import { RegisterUserDTO } from "../../domain/dtos/auth/register-user.dto.ts";
 import type { AuthService } from "../services/auth.service.ts";
 import { CustomError } from "../../domain/errors/custom.error.ts";
+import { LoginUserDTO } from "../../domain/dtos/auth/login-user.dto.ts";
 
 export class AuthController {
 	public readonly authService: AuthService;
@@ -45,8 +46,17 @@ export class AuthController {
 		}
 	};
 
-	loginUser = (req: Request, resp: Response) => {
-		resp.json("loginUser");
+	loginUser = async (req: Request, resp: Response) => {
+		const [error, loginUserDTO] = LoginUserDTO.create(req.body);
+
+		if (!loginUserDTO) return resp.status(400).json({ error });
+
+		try {
+			const user = await this.authService.loginUser(loginUserDTO);
+			resp.json(user);
+		} catch (error) {
+			this.handleError(error, resp);
+		}
 	};
 
 	validateEmail = (req: Request, resp: Response) => {

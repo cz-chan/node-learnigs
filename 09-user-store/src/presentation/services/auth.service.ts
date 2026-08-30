@@ -1,5 +1,7 @@
+import bcrypt from "bcryptjs";
 import { BcryptAdapter } from "../../config/bcrypt/bcrypt.adapter.ts";
 import { UserModel } from "../../data/mongodb/models/user.model.ts";
+import { LoginUserDTO } from "../../domain/dtos/auth/login-user.dto.ts";
 import type { RegisterUserDTO } from "../../domain/dtos/auth/register-user.dto.ts";
 import { UserEntity } from "../../domain/entities/user.entity.ts";
 import { CustomError } from "../../domain/errors/custom.error.ts";
@@ -84,5 +86,36 @@ export class AuthService {
 		} catch (error) {
 			throw CustomError.internalServer(`${error}`);
 		}
+	}
+
+	public async loginUser(loginUserDTO: LoginUserDTO) {
+		const hasUserExist = await UserModel.findOne({
+			email: loginUserDTO.email,
+		});
+		// si NO existe, error 400 -> pq estamos haciendo login -> redirigir si no existe a register
+		if (!hasUserExist)
+			throw CustomError.badRequest("Email or password are not exist!");
+
+		// si SÍ existe, se hace el hasMatch
+		const hasMatch = BcryptAdapter.compare(
+			loginUserDTO.password,
+			hasUserExist.password,
+		);
+		if (!hasMatch)
+			throw CustomError.badRequest("Email or password are not valid"!);
+
+		// no hace fañta el trycatch
+		// try {
+		// 	const user = new UserModel(loginUserDTO);
+		// 	const userEntity = UserEntity.fromObj(user);
+		// } catch (error) {
+		// 	throw CustomError.internalServer(`${error}`);
+		// }
+		const userEntity = UserEntity.fromObj(hasUserExist).toPublic();
+
+		return {
+			user: userEntity,
+			token: "ABC",
+		};
 	}
 }
