@@ -58,6 +58,19 @@
 		// Stricter Typechecking Options
 		"noUncheckedIndexedAccess": true,
 		"exactOptionalPropertyTypes": true,
+		/*
+		 * Prohíbe la sintaxis TS que NO se puede borrar sin generar código: parameter properties
+		 * (constructor(public readonly x: string)), enum, namespace con código dentro y decoradores
+		 * legacy con emitDecoratorMetadata.
+		 *
+		 * Hace falta porque el script "dev" arranca con `node --watch src/app.ts`: Node no compila,
+		 * solo hace type stripping (borra los tipos y deja espacios). Esa sintaxis no le vale y
+		 * revienta en runtime con "TypeScript parameter property is not supported in strip-only
+		 * mode", aunque `pnpm build` (tsc) la compile sin quejarse. El flag alinea el editor y tsc
+		 * con lo que Node aguanta: error TS1294 al teclearlo en vez de sorpresa al arrancar.
+		 * Requiere TS >= 5.8.
+		 */
+		"erasableSyntaxOnly": true,
 
 		// Style Options
 		// "noImplicitReturns": true,
