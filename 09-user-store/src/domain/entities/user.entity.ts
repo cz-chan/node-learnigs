@@ -9,21 +9,40 @@ export class UserEntity {
 	/**
 	 * public = visibilidad -> es el por defecto y significa que puede ser accesible fuera de la clase
 	 * (también están private -> solo accedes dentro de la propia clase y protected -> puedes acceder
-	 * dentro de la calse y en las instancias qeu crees de esta)
+	 * dentro de la clase y en las subclases, las que hacen extends de esta; desde fuera, no)
 	 *
 	 * readonly = no modificacion -> asignable solo en la declaración o dentro del constructor. Cualquier
 	 * user.name = "algo" falla en compilación porque no es permitido
 	 */
 
+	public readonly id: string;
+	public readonly name: string;
+	public readonly email: string;
+	public readonly emailValidated: boolean;
+	public readonly password: string;
+	public readonly role: string[];
+	// "string | undefined" y no "avatar?: string": con exactOptionalPropertyTypes (tsconfig) una
+	// propiedad opcional no admite que le asignes undefined explícitamente, y eso es justo lo que
+	// hace this.avatar = avatar cuando no te pasan avatar.
+	public readonly avatar: string | undefined;
+
 	constructor(
-		public readonly id: string,
-		public readonly name: string,
-		public readonly email: string,
-		public readonly emailValidated: boolean,
-		public readonly password: string,
-		public readonly role: string[],
-		public readonly avatar?: string, // los opcionales simpre los últimos, sino peta
-	) {}
+		id: string,
+		name: string,
+		email: string,
+		emailValidated: boolean,
+		password: string,
+		role: string[],
+		avatar?: string, // los opcionales simpre los últimos, sino peta
+	) {
+		this.id = id;
+		this.name = name;
+		this.email = email;
+		this.emailValidated = emailValidated;
+		this.password = password;
+		this.role = role;
+		this.avatar = avatar;
+	}
 
 	static fromObj(object: { [key: string]: any }) {
 		// el "_id" es el id que manda mongo y "id" es el que tú creas
