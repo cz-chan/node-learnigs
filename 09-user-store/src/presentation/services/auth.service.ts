@@ -1,0 +1,84 @@
+import { UserModel } from "../../data/mongodb/models/user.model.ts";
+import type { RegisterUserDTO } from "../../domain/dtos/auth/register-user.dto.ts";
+import { UserEntity } from "../../domain/entities/user.entity.ts";
+import { CustomError } from "../../domain/errors/custom.error.ts";
+
+export class AuthService {
+	//DI
+	constructor() {}
+
+	/**
+	 * Fernando crea métodos de 2 formas:
+	 *
+	 *  1. public method_name( param ) { function }
+	 *  2. method_name = ( paramas ) => { function }
+	 *
+	 * Diferencia real: el `this`.
+	 *
+	 *  1. Método del prototype: se comparte entre todas las instancias, pero
+	 *     pierde el `this` si lo pasas suelto como callback
+	 *     (ej. `router.post('/', service.registerUser)` → `this` undefined).
+	 *     Hay que hacer bind: `service.registerUser.bind(service)`.
+	 *
+	 *  2. Arrow como propiedad de instancia: captura el `this` de la clase al
+	 *     construirse, así que se puede pasar como callback sin bind. A cambio
+	 *     se crea una copia de la función por cada instancia y no es
+	 *     sobreescribible por herencia de forma normal.
+	 *
+	 * Regla práctica: arrow si la función va a viajar como callback
+	 * (handlers de Express, listeners); método normal si siempre se llama
+	 * como `service.metodo()`. Aquí el controller llama
+	 * `this.authService.registerUser(...)`, así que el método normal vale.
+	 *
+	 *  son la misma función; lo único distinto es de dónde saca el this.
+	 * La forma 1 lo recibe en la llamada (y lo pierde si la separas del objeto,
+	 * es decir, al hacer la instancia), la forma 2 lo lleva puesto de fábrica.
+	 */
+
+	public async registerUser(registerUserDTO: RegisterUserDTO) {
+		const hasEmailExist = await UserModel.findOne({
+			email: registerUserDTO.email,
+		});
+		if (hasEmailExist) throw CustomError.badRequest("Email already exist!");
+
+		// si el usuario no existe, se crea, y como cuando vas a grabar cosas en DBs,
+		// siempre teines que hacerlo a través de un necesitas trycatch
+		try {
+			const user = new UserModel(registerUserDTO); // esto crea nuestro usuario
+			await user.save(); // <- esta es la forma de guardar el usuario en la db, con solo esto, nos
+			// devuelve todo el objeto con id y contraseña visible, necesitas encriptarla
+			// (aquí sí debo mandar la password o el hast porque es la forma que tengo
+			// después para validar y comprar la contraseña cuando quiera entrar o cmabiarla)
+
+			const userEntity = UserEntity.fromObj(user).toPublic();
+			/* 
+      para que la contraseña no se envie se pueden hacer varias cosas:
+
+        1. destructurar el userEntity como {password, ...rest} y al enviar el rest,
+        esto ya vendría sin la password y enviar el propio operador como return + el token
+        para verificar el user:
+        -> const { password, ...rest } = userEntity;
+        -> return { ...rest };
+      
+        2. se crea un método distinto del fromObj ( en mi caso toPublic() ) sin la contraseña 
+        pero que dependa de que siempre tenga o hacer la validación de que tenga.
+      
+        3. si fuera un objeto lo que viene, se le puede hacer un delete de la propiedad:
+        -> const plainUser = user.toObject(); // doc de mongoose -> objeto plano
+        -> delete plainUser.password;
+
+        -> return plainUser;
+      */
+
+			// paso 1: encriptar constraseña
+
+			// paso 2: usar JWT para mantener la autenticación del usuario
+
+			// paso 3: enviar email de confirmación
+
+			return userEntity;
+		} catch (error) {
+			throw CustomError.internalServer(`${error}`);
+		}
+	}
+}
