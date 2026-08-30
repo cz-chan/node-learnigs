@@ -63,4 +63,7 @@ export const envs = {
 	// variables para mongoose
 	MONGO_URL: getString("MONGO_URL"),
 	MONGO_DB_NAME: getString("MONGO_DB_NAME"),
+
+	// secreto global que se mezcla con cada password antes de hashear
+	BCRYPT_PEPPER: getPassword("BCRYPT_PEPPER"),
 } as const;
