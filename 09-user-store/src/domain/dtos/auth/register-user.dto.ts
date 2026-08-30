@@ -14,11 +14,11 @@ export class RegisterUserDTO {
 
 	static create(
 		object: // {[key: string]: any};
-		Record<string, unknown>,
+			Record<string, unknown> | undefined,
 	): [string | undefined, undefined | RegisterUserDTO] {
 		// tengo que poner "| undefined" y no "string?" por typescript, por el exactOptionalPropertyTypes: true
 
-		const { name, email, password } = object;
+		const { name, email, password } = object ?? {};
 
 		/**
 		 * si pusiera el object de tipo {[key: string]: any};, me vastaría con un
