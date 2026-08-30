@@ -82,4 +82,30 @@ export class UserEntity {
 			avatar,
 		);
 	}
+
+	// creo un método para excluir la password cuando mando el user al cliente
+	/**
+	 * Uso esto y no el {password, ...rest} del auth.service.ts por allowlist vs denylist.
+	 *
+	 * ...rest = denylist: enumeras lo que NO sale. Si mañana añado resetToken,
+	 * passwordResetAt, etc., salen solos salvo que te acuerdes de ir al auth.service.ts a eliminarlos.
+	 *
+	 * Aquí = allowlist: enumero lo que SÍ sale. Un campo nuevo no aparece hasta que lo añada.
+	 *
+	 * Los dos fallan en silencio, pero hacia lados distintos: el denylist filtra un dato
+	 * sensible, el allowlist deja un campo fuera de la respuesta y lo ves al primer vistazo.
+	 * Además el método documenta solo la forma exacta del JSON público.
+	 *
+	 * Precio: duplico nombres de campos y hay que mantenerlo al ampliar la entidad.
+	 */
+	public toPublic() {
+		return {
+			id: this.id,
+			name: this.name,
+			email: this.email,
+			emailValidated: this.emailValidated,
+			role: this.role,
+			avatar: this.avatar,
+		};
+	}
 }
