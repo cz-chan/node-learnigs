@@ -59,7 +59,18 @@ export class AuthController {
 		}
 	};
 
-	validateEmail = (req: Request, resp: Response) => {
-		resp.json("validateEmail");
+	validateEmail = async (req: Request, resp: Response) => {
+		const token = req.params.token;
+
+		if (typeof token !== "string")
+			// esto solo es para TS ya que express coge el error en 404 ya
+			throw CustomError.badRequest("Token is not valid or is forbidden!");
+
+		try {
+			await this.authService.validateEmail(token);
+			resp.json("Email validated!");
+		} catch (error) {
+			this.handleError(error, resp);
+		}
 	};
 }
