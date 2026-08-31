@@ -45,6 +45,7 @@ export class JWTGenerator {
 	}
 
 	public async validateToken<T>(token: string): Promise<T | null> {
+		throw new Error("Function not implemented yet!");
 		return null;
 	}
 }
