@@ -5,6 +5,7 @@ import type { RegisterUserDTO } from "../../domain/dtos/auth/register-user.dto.t
 import { UserEntity } from "../../domain/entities/user.entity.ts";
 import { CustomError } from "../../domain/errors/custom.error.ts";
 import { JWTGenerator } from "../../config/jwt/jwt.adapter.ts";
+import type { EmailService } from "./email.service.ts";
 
 export class AuthService {
 	//DI
@@ -19,8 +20,11 @@ export class AuthService {
 	*/
 
 	private readonly jwt: JWTGenerator;
-	constructor(jwt: JWTGenerator) {
+	private readonly emailService: EmailService;
+
+	constructor(jwt: JWTGenerator, emailService: EmailService) {
 		this.jwt = jwt;
+		this.emailService = emailService;
 	}
 
 	/**
@@ -92,8 +96,12 @@ export class AuthService {
 			await user.save(); // guardas el user DESPUÉS de encriptar
 
 			// paso 2: usar JWT para mantener la autenticación del usuario
-
+			/*
+			(lo uso a través de pasarlo al routes para que no hayan dependencias
+			ocultas porque si lo uso aquí estaría creándolas)
+			*/
 			// paso 3: enviar email de confirmación
+			this.sendEmailValidationLink(userEntity.email); // daria igual con userEntity que use.
 
 			return userEntity;
 		} catch (error) {
@@ -151,4 +159,33 @@ export class AuthService {
 			token: token,
 		};
 	}
+
+	// esto podrñía ser un propio caso de uso
+	private sendEmailValidationLink = async (email: string) => {
+		const token = await this.jwt.generateToken({ email });
+		if (!token) throw CustomError.internalServer("Error getting token!");
+
+		const link = `http://localhost:3000/api/auth/validate-email/${token}`;
+
+		const html = `
+			<h1>Validate your email</h1>
+			<p>Click on the following link to validate your email</p>
+			</br>
+			<a href="${link}">Validate your email: ${email}</a>
+		`;
+
+		const emailOptions = {
+			to: email,
+			subject: "Validate your email",
+			htmlBody: html,
+		};
+
+		const hasSent = await this.emailService.sendEmail(emailOptions);
+		if (!hasSent)
+			throw CustomError.internalServer(
+				"Error sending the email. Please try again later!",
+			);
+
+		return true;
+	};
 }
