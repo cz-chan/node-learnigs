@@ -1,11 +1,17 @@
 import { Router } from "express";
 import { AuthController } from "./controller.ts";
 import { AuthService } from "../services/auth.service.ts";
+import { envs } from "../../config/envs.ts";
+import { JWTGenerator } from "../../config/jwt/jwt.adapter.ts";
 
 export class AuthRoutes {
 	static get routes(): Router {
 		const router = Router();
-		const authService = new AuthService();
+
+		// creo el token del seed
+		const jwt = new JWTGenerator(envs.JWT_SEED);
+
+		const authService = new AuthService(jwt);
 
 		const controller = new AuthController(authService);
 

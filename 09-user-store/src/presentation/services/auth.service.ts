@@ -1,4 +1,3 @@
-import bcrypt from "bcryptjs";
 import { BcryptAdapter } from "../../config/bcrypt/bcrypt.adapter.ts";
 import { UserModel } from "../../data/mongodb/models/user.model.ts";
 import { LoginUserDTO } from "../../domain/dtos/auth/login-user.dto.ts";
@@ -9,7 +8,20 @@ import { JWTGenerator } from "../../config/jwt/jwt.adapter.ts";
 
 export class AuthService {
 	//DI
-	constructor() {}
+	/*
+	necesito pasar las JWT al AuthService pero si no quiero tener dependencias oculatas con envs
+	necesito que el AuthService se inicialice, donde se está llamando, en la parte más alta
+	de la app, con esa envs.JWT_SEED. 
+	
+	Esto es lo que solo debería conocer la capa más alta que conoce al usaurio, y no las
+	reglas de negocio. En esta solo digo que me hace falta y las voy pasando capa a capa
+	hasta llegar a la del usuario, es decir, al presentation/auth/routes.ts
+	*/
+
+	private readonly jwt: JWTGenerator;
+	constructor(jwt: JWTGenerator) {
+		this.jwt = jwt;
+	}
 
 	/**
 	 * Fernando crea métodos de 2 formas:
@@ -127,7 +139,7 @@ export class AuthService {
 		qeu si no existe la semilla que está en el jwt.adapter es fácil de hacer ingeniería 
 		inversar y saber tanto el id (aunque estará bcrypted) como el email
 		*/
-		const token = await JWTGenerator.generateToken({
+		const token = await this.jwt.generateToken({
 			id: hasUserExist.id,
 			email: hasUserExist.email,
 		});
