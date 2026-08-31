@@ -3,6 +3,7 @@ import { AuthController } from "./controller.ts";
 import { AuthService } from "../services/auth.service.ts";
 import { envs } from "../../config/envs.ts";
 import { JWTGenerator } from "../../config/jwt/jwt.adapter.ts";
+import { EmailService } from "../services/email.service.ts";
 
 export class AuthRoutes {
 	static get routes(): Router {
@@ -11,7 +12,14 @@ export class AuthRoutes {
 		// creo el token del seed
 		const jwt = new JWTGenerator(envs.JWT_SEED);
 
-		const authService = new AuthService(jwt);
+		// creo el email service (ojo con el orden que debe tener el mismo que la firma)
+		const emailService = new EmailService(
+			envs.MAILER_SERVICE,
+			envs.MARILER_EMAIL,
+			envs.MAILER_SECRET_KEY,
+		);
+
+		const authService = new AuthService(jwt, emailService);
 
 		const controller = new AuthController(authService);
 
