@@ -1,4 +1,5 @@
 import { loadEnvFile } from "node:process";
+import { regex } from "./regex.ts";
 
 try {
 	loadEnvFile();
@@ -36,10 +37,9 @@ function getPort(key: string): number {
 }
 
 export function getEmail(key: string): string {
-	const validateEmailWithRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/gi;
 	const value = getString(key); // ya se valida si viene con el getString
 
-	if (!validateEmailWithRegex.test(value))
+	if (!regex.email.test(value))
 		throw new Error(
 			`Environment variable ${key} must be a valid email, got "${value}"`,
 		);
@@ -69,4 +69,9 @@ export const envs = {
 
 	// variable para la SEED del jwt (si se ve comprometida es OBLIGATORIO cambiarla cuanto antes)
 	JWT_SEED: getString("JWT_SEED"),
+
+	// para nodemailer
+	MAILER_SERVICE: getString("MAILER_SERVICE"),
+	MARILER_EMAIL: getEmail("MARILER_EMAIL"),
+	MAILER_SECRET_KEY: getPassword("MAILER_SECRET_KEY"),
 } as const;
