@@ -2,7 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 
 export interface SendEmailOpt {
 	to: string | string[];
-	from: string;
+	from?: string;
 	subject: string;
 	htmlBody: string;
 	attachments?: Attachments[];
