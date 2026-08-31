@@ -3,7 +3,6 @@
 
 import jwt from "jsonwebtoken";
 import type { SignOptions } from "jsonwebtoken";
-import { envs } from "../envs.ts";
 
 /*
 para "evitar" dependencias ocultas puedes hacerlo con const y así, 
