@@ -43,8 +43,25 @@ export class JWTGenerator {
 		});
 	}
 
-	public async validateToken<T>(token: string): Promise<T | null> {
-		throw new Error("Function not implemented yet!");
-		return null;
+	// el T puede contener cualquier cosa, es un genérico pero no es = any o unknown, simplemente un hueco que
+	//  se va a rellenar con aquello que vanga. Es decir, depende de lo que venga, tendrá un valor u otro
+	public async validateToken<T>(
+		token: string,
+		// el troco está en este validador: le paso una función que recibe el
+		// payload de tipo jwt.JwtPayload, y como ese payload (el decoded) es
+		// de tipo jwt.JwtPayload, devuelve el genérico T o null ( sí viene payload,
+		// pero con forma equivocada.)
+		validate: (payload: jwt.JwtPayload) => T | null,
+	): Promise<T | null> {
+		return new Promise((resolve) => {
+			jwt.verify(token, this.seed, (err, decoded) => {
+				if (err || !decoded || typeof decoded === "string")
+					// resuelve a null TODO menos cuando venga algo del tipo jwt.JwtPayload,
+					// err = firma mala o token caducado; !decoded y string = casos raros del tipado
+					return resolve(null);
+
+				resolve(validate(decoded));
+			});
+		});
 	}
 }
