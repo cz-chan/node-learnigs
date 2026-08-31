@@ -141,7 +141,7 @@ export class AuthService {
 		*/
 		const token = await this.jwt.generateToken({
 			id: hasUserExist.id,
-			email: hasUserExist.email,
+			// email: hasUserExist.email,
 		});
 		if (!token)
 			throw CustomError.internalServer("Error with token generation!");
