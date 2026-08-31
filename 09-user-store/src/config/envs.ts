@@ -66,4 +66,7 @@ export const envs = {
 
 	// secreto global que se mezcla con cada password antes de hashear
 	BCRYPT_PEPPER: getPassword("BCRYPT_PEPPER"),
+
+	// variable para la SEED del jwt (si se ve comprometida es OBLIGATORIO cambiarla cuanto antes)
+	JWT_SEED: getString("JWT_SEED"),
 } as const;
