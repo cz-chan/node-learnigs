@@ -5,6 +5,7 @@ import { LoginUserDTO } from "../../domain/dtos/auth/login-user.dto.ts";
 import type { RegisterUserDTO } from "../../domain/dtos/auth/register-user.dto.ts";
 import { UserEntity } from "../../domain/entities/user.entity.ts";
 import { CustomError } from "../../domain/errors/custom.error.ts";
+import { JWTGenerator } from "../../config/jwt/jwt.adapter.ts";
 
 export class AuthService {
 	//DI
@@ -76,7 +77,7 @@ export class AuthService {
 
 			// paso 1: encriptar constraseña (gracias al bcrypt)
 			user.password = BcryptAdapter.hash(registerUserDTO.password);
-			user.save(); // guardas el user DESPUÉS de encriptar
+			await user.save(); // guardas el user DESPUÉS de encriptar
 
 			// paso 2: usar JWT para mantener la autenticación del usuario
 
@@ -113,9 +114,29 @@ export class AuthService {
 		// }
 		const userEntity = UserEntity.fromObj(hasUserExist).toPublic();
 
+		/*
+		la creación del token puede fallar y es un 500 code pero no es necesario
+		hacer un trycatch en este .service.ts porque el handleError del controller
+		ya lo coge.
+
+		Además, la pregunta no es si usar trycatch sino, cómo falla el generateToken.
+		Este adapter puede devolver null (if (err) return resolve(null);) así lo has
+		configurado por lo que, necesitas coger ese error aquí a través de un if (!token).
+
+		El token puede generarse a través de solo el id o además, con el email. Ten en cuenta
+		qeu si no existe la semilla que está en el jwt.adapter es fácil de hacer ingeniería 
+		inversar y saber tanto el id (aunque estará bcrypted) como el email
+		*/
+		const token = await JWTGenerator.generateToken({
+			id: hasUserExist.id,
+			email: hasUserExist.email,
+		});
+		if (!token)
+			throw CustomError.internalServer("Error with token generation!");
+
 		return {
 			user: userEntity,
-			token: "ABC",
+			token: token,
 		};
 	}
 }
