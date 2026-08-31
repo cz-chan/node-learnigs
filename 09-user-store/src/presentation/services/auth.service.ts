@@ -101,7 +101,7 @@ export class AuthService {
 			ocultas porque si lo uso aquí estaría creándolas)
 			*/
 			// paso 3: enviar email de confirmación
-			this.sendEmailValidationLink(userEntity.email); // daria igual con userEntity que use.
+			await this.sendEmailValidationLink(userEntity.email); // daria igual con userEntity que use.
 
 			return userEntity;
 		} catch (error) {
@@ -160,8 +160,89 @@ export class AuthService {
 		};
 	}
 
+	/**
+	 * crear métodos con arrow function tiene ciertas ventajas y desventajas:
+	 * 	-> public validateEmail = async () => {};   // arrow: propiedad de instancia
+	 * 	-> public async validateEmail () {};        // clásica: método del prototype
+	 *
+	 * 	- desventajas de usar arrows:
+	 * 		- no están en el .prototype.{metodo} sino en cada instancia, por lo que NO se
+	 * pueden mockear con jest.spyOn(Clase.prototype, "metodo"): el spy sustituye la función
+	 * del prototype y la arrow ni la mira
+	 * 		- crea una copia de la función por cada instancia y no una única compartida
+	 * 		- no hay super.{metodo}() ni override limpio por herencia: se sobrescribe por
+	 * orden de campos, no por cadena de prototipos
+	 *
+	 * 	- ventajas de usar arrows:
+	 * 		- IDENTIDAD ESTABLE de la función (identidad de la FUNCIÓN, nada que ver con la
+	 * entidad de negocio): svc.handler === svc.handler siempre. Como NO crea una función
+	 * nueva en cada acceso, puedes hacer add/remove con la misma referencia:
+	 * 			-> emitter.on("x", svc.handler); emitter.off("x", svc.handler);   ✅
+	 * 		  Con .bind() esto falla EN SILENCIO: cada .bind() devuelve una función nueva,
+	 * 		  así que el off() no encuentra la que registraste y el listener queda colgado
+	 * 		- blinda el contexto: call/apply/bind no la afectan, nadie puede "secuestrar" el this
+	 * 		- se crea en el constructor por lo que puede capturar valores de los campos de la
+	 * clase, pero no existe hasta ser instanciado
+	 *
+	 * 	(NO es una desventaja: "no sirve como constructor". Un método clásico tampoco se
+	 * 	puede usar con new, así que no es una diferencia entre las dos formas)
+	 *
+	 *
+	 * El usar una u otra forma dependerá de:
+	 *
+	 * 	0. ¿El método usa this.algo?
+	 * 		Si NO usa this para nada (todo entra por parámetro) no es ni arrow ni clásica:
+	 * es STATIC. No hay this que perder, así que la pregunta ni se plantea.
+	 * Ej: BcryptAdapter.hash() / UserEntity.fromObj()
+	 *
+	 * 	1. (más importante) ¿La función se separa de su objeto?
+	 * 		Es decir, si viaja sola. Detección mecánica: ¿escribes su nombre SIN "()" después?
+	 * 			-> router.post("/x", ctrl.registerUser)   sin () -> viaja    -> arrow
+	 * 			-> this.authService.registerUser(dto)     con () -> no viaja -> clásica
+	 * 		Al entregarla suelta, quien la llama (Express) la invoca sin punto delante. Y el
+	 * this de una clásica se resuelve EN LA LLAMADA, mirando lo que hay a la izquierda del
+	 * punto: sin punto -> this undefined. Los argumentos sí se los pasan; lo único que se
+	 * pierde es el this, o sea el acceso a las dependencias del constructor.
+	 *
+	 * 	2. ¿Qué vas a testear y cómo?
+	 * 		Si mockeas con jest.spyOn(Clase.prototype, "metodo") necesitas la CLÁSICA, porque
+	 * el spy va al prototype a sustituir la función y la arrow no está ahí (no es por el this).
+	 * Si mockeas la instancia (svc.metodo = jest.fn()) o inyectas dobles por el constructor,
+	 * da igual cuál uses.
+	 *
+	 * 	3. ¿Vas a tener herencia?
+	 * 		Si vas a hacer "extends", sobrescribir métodos o llamar a super.{metodo}(),
+	 * necesitas una clásica (no arrow)
+	 *
+	 * 	4. ¿Necesitas identidad estable en la función?
+	 * 		Si vas a registrar y desregistrar la misma referencia (on/off de listeners),
+	 * necesitas la ARROW. Identidad = misma referencia de función, NO que devuelva lo mismo.
+	 *
+	 * Árbol de decisión:
+
+			¿el método usa this.algo?
+			├─ no  → STATIC (arrow vs clásica: irrelevante)
+			└─ sí  → ¿se pasa suelta como callback?
+							├─ no  → CLÁSICA (siempre)
+							└─ sí  → ¿spyOn del prototype en tests?
+											├─ sí → clásica + bind en el constructor (*)
+											└─ no → ¿herencia?
+															├─ sí → clásica + bind (*)
+															└─ no → ARROW
+
+		(*) letra pequeña del bind: this.metodo = this.metodo.bind(this) congela una copia en
+		el constructor, así que un spyOn(prototype) instalado DESPUÉS de crear la instancia ya
+		no la afecta. Solo funciona si espías antes de instanciar.
+
+		Cuarta salida, y la que menos ata: no separar nunca la función y envolverla cuando 
+		la vas a uar -> router.post("/x", (req, res) => ctrl.registerUser(req, res))
+		Así ctrl.registerUser puede seguir siendo clásica, mockeable y heredable.
+
+		Es una forma de corregir el no haberla hecho arrow
+	 */
+
 	// esto podrñía ser un propio caso de uso
-	private sendEmailValidationLink = async (email: string) => {
+	private async sendEmailValidationLink(email: string) {
 		const token = await this.jwt.generateToken({ email });
 		if (!token) throw CustomError.internalServer("Error getting token!");
 
@@ -187,5 +268,30 @@ export class AuthService {
 			);
 
 		return true;
-	};
+	}
+
+	// esto podria ser un caso de uso ⬇️
+	public async validateEmail(token: string) {
+		const payload = await this.jwt.validateToken(token, (p) =>
+			typeof p.email === "string" ? { email: p.email } : null,
+		);
+
+		// el token viene mal
+		if (!payload) throw CustomError.unauthorized("Invalid token!");
+
+		const { email } = payload as { email: string };
+
+		// error del email pero por la parte del que construyó el backend porque no lo ha enviado en el token
+		if (!email) throw CustomError.internalServer("Email not in token");
+
+		const user = await UserModel.findOne({ email });
+
+		// si el usuario ya no existe o alguien lo borró de manera intencionada o por casualidad
+		if (!user) throw CustomError.internalServer("Email not exist");
+
+		user.emailValidated = true; // si todo va bien, el validated pasa a true
+		await user.save(); // actualiza el estado del user
+
+		return true;
+	}
 }
