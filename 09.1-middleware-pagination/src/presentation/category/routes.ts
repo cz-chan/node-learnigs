@@ -16,7 +16,7 @@ export class CategoryRoutes {
 		// definimos las rutas y para que estas rutas puedan llamar a los métodos, necesitan estar
 		// creados en el controller en forma de arrow porque no lo estamos ejecutando aquí mismo
 		// (no "pierden" el this)
-		router.get("/", controller.getCategories);
+		router.get("/", ...middleware, controller.getCategories);
 
 		// en el post es donde vas a tener el middleware, necesita permisos para escribir
 		// los middlewares van entre la ruta y el controller, y se ejecutan en orden
