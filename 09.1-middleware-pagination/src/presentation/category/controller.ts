@@ -2,6 +2,7 @@
 
 import type { Request, Response } from "express";
 import { CustomError } from "../../domain/errors/custom.error.ts";
+import { CreateCategoryDTO } from "../../domain/dtos/category/create-category.dto.ts";
 
 export class CategoryController {
 	//DI
@@ -16,7 +17,12 @@ export class CategoryController {
 	};
 
 	createCategory = async (req: Request, resp: Response) => {
-		resp.json("Created category");
+		// no va el new para crearlo (no se puede instanciar) porque es un método estático
+		const [error, createCategoryDto] = CreateCategoryDTO.create(req.body);
+
+		if (!createCategoryDto) return resp.status(400).json({ error });
+
+		resp.json(createCategoryDto);
 	};
 	getCategories = async (req: Request, resp: Response) => {
 		resp.json("Get categories");
