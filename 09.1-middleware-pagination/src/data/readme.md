@@ -1,0 +1,3 @@
+# qué es esto
+
+los archivos que están dentro de la carpeta data son todos aquellos elementos que tienen que ver con las bases de datos, conexiones, formas de interactuar...
