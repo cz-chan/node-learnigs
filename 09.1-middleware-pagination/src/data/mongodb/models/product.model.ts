@@ -1,0 +1,37 @@
+import mongoose, { Schema } from "mongoose";
+
+// category models: cómo se tienen que ver las categorías
+
+const productSchema = new mongoose.Schema({
+	name: {
+		type: String,
+		required: [true, "Name is required"],
+		unique: true,
+	},
+	available: {
+		type: Boolean,
+		default: false,
+	},
+	price: {
+		type: Number,
+		default: 0,
+	},
+	description: {
+		type: String,
+		require: true,
+	},
+	// toda categorías debe tener una realción con el schema de userSchema
+	user: {
+		type: Schema.Types.ObjectId, // esto nos obliga a que sea un id de mongo
+		ref: "User", // esta referencia es el nombre que le pusiste al modelo (en este schema es "Product" ⬇️)
+		require: true,
+	},
+
+	category: {
+		type: Schema.Types.ObjectId,
+		ref: "Category", // la referncia al category es ese nombre "Category" que le pusiste
+		require: true,
+	},
+});
+
+export const ProductModel = mongoose.model("Product", productSchema);
