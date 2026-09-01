@@ -1,8 +1,11 @@
 export class CreateCategoryDTO {
 	// como mínimo para crear una categoría necesitas el nombre de la categoria a crear
 	// y si está disponible en el momento en el que la creas
-	private readonly name: string;
-	private readonly available: boolean;
+	// ambas son públicas porque quieres que otros componentes las lean, no solo esta clase
+	// (como el category.services uqe le hace falta mirar qyé nombre hay para saber si ya
+	// existe o no la clase y no duplicar)
+	public readonly name: string;
+	public readonly available: boolean;
 
 	// al ser un constructor privado SOLO lo puedo llamar desde la pripia clase (no instancias)
 	private constructor(name: string, available: boolean) {
