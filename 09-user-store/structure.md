@@ -31,12 +31,12 @@ infrastructure/repositories/auth.repository.impl.ts
 
 Aquí eso está colapsado: el `AuthService` habla directamente con `UserModel` (Mongoose) y agrupa los casos de uso como métodos. Es la misma idea de Clean Code pero **menos estricta**:
 
-| Se mantiene | Se sacrifica |
-|---|---|
-| dependencias hacia dentro | inversión de dependencias total (el service conoce Mongoose) |
-| `domain` sin express ni mongoose | poder cambiar de DB tocando un solo fichero |
-| DTO / Entity / CustomError propios | un caso de uso por fichero |
-| inyección por constructor de lo que es configurable (jwt, email) | repositorio abstracto mockeable |
+| Se mantiene                                                      | Se sacrifica                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| dependencias hacia dentro                                        | inversión de dependencias total (el service conoce Mongoose) |
+| `domain` sin express ni mongoose                                 | poder cambiar de DB tocando un solo fichero                  |
+| DTO / Entity / CustomError propios                               | un caso de uso por fichero                                   |
+| inyección por constructor de lo que es configurable (jwt, email) | repositorio abstracto mockeable                              |
 
 El coste real: para testear `AuthService` hace falta mockear Mongoose, no basta con inyectar un repositorio falso. Se asume porque el proyecto tiene un solo dominio (`auth`) y la abstracción extra sería más ceremonia que beneficio. Si mañana entran varios dominios o una segunda fuente de datos, el paso natural es extraer `domain/repositories/` + `infrastructure/`.
 
@@ -59,6 +59,7 @@ El IIFE `(async () => { main() })()` es herencia del curso; con `"type": "module
 Cosas que usa cualquier capa y que no son negocio.
 
 ### `envs.ts`
+
 Valida las variables de entorno **al importar el módulo**. Si falta una, el proceso revienta al arrancar, no en mitad de una request. Carga el `.env` con `loadEnvFile` de `node:process` (nativo, sin `dotenv`).
 
 - `getString` — existe y no está vacía.
@@ -75,9 +76,11 @@ Por qué: si mañana cambias `.env` por Vault o AWS Secrets, tocas un fichero.
 > Nota: `MARILER_EMAIL` tiene un typo heredado; está igual en `.env` y en `auth/routes.ts`, así que funciona. Renombrar = tocar los tres sitios.
 
 ### `regex.ts`
+
 Las expresiones regulares compartidas (email, password). Están aquí y no dentro de cada DTO para que las dos validaciones (register y login) usen exactamente la misma regla.
 
 ### `bcrypt/bcrypt.adapter.ts`
+
 **Patrón Adapter**: envuelve `bcryptjs` en una clase propia.
 
 - `peppered()` (privado) — HMAC-SHA256 con `BCRYPT_PEPPER` antes de hashear. Dos motivos: bcrypt trunca a 72 bytes y el HMAC deja siempre 44; y sin el secreto de entorno el hash no se puede reproducir aunque te roben la DB.
@@ -86,6 +89,7 @@ Las expresiones regulares compartidas (email, password). Están aquí y no dentr
 Por qué adapter: el service llama a `BcryptAdapter.hash()`, no a `bcryptjs`. Cambiar a argon2 = tocar este fichero y ninguno más. Estático porque no tiene estado ni necesita inyección.
 
 ### `jwt/jwt.adapter.ts`
+
 Envuelve `jsonwebtoken`. **Aquí sí hay instancia**, al contrario que en bcrypt:
 
 - `constructor(seed: string)` — la semilla se **inyecta**, no se lee de `envs` dentro del adapter. Así el fichero no tiene dependencias ocultas y se puede instanciar con otra seed en tests.
@@ -101,9 +105,11 @@ Dos detalles: el payload va **firmado pero no cifrado** (solo ids, nunca datos s
 ## `src/data/` — persistencia
 
 ### `mongodb/init.mongodb.ts`
+
 `MongoDatabase.connect()`. Estático porque no hay nada que inyectar. Recibe `{ mongoUrl, dbName }` en vez de leer `envs` él mismo → así es testeable y se puede apuntar a otra DB.
 
 ### `mongodb/models/user.model.ts`
+
 El schema de Mongoose. Define la forma en **la base de datos**, no la que ve el cliente.
 
 Campos: `name`, `email`, `emailValidated` (default `false`), `password` (hash), `avatar`, `role` (array, default `["USER_ROLE"]`, enum).
@@ -151,12 +157,15 @@ Por qué: el service sabe **por qué** algo falló (email duplicado), pero no de
 ## `src/presentation/` — la capa HTTP
 
 ### `server.ts`
+
 Envuelve express. Recibe `{ port, routes, public_path }` — no lee `envs`, se lo dan. Registra middlewares (`json`, `urlencoded`), carpeta estática, las rutas, y el catch-all `/{*splat}` que devuelve `index.html` (SPA fallback). `close()` para poder apagarlo en tests.
 
 ### `routes.ts`
+
 Router raíz. Monta cada módulo bajo su prefijo: `/api/auth/` → `AuthRoutes`. Un módulo nuevo = una línea aquí.
 
 ### `auth/routes.ts`
+
 Router del módulo + **composition root** del mismo. Es el único sitio del módulo que importa `envs`, y monta la cadena de inyección de arriba abajo:
 
 ```
@@ -176,6 +185,7 @@ GET  /api/auth/validate-email/:token
 ```
 
 ### `auth/controller.ts`
+
 Solo HTTP. El patrón de cada handler es siempre el mismo:
 
 ```
@@ -192,21 +202,25 @@ catch → handleError(error, resp)
 El controller **no** toca Mongo, no encripta, no aplica reglas de negocio y no crea `CustomError` (salvo esa guarda de tipo).
 
 ### `services/auth.service.ts`
+
 La lógica de negocio: consulta la DB, hashea, firma tokens, manda emails y lanza `CustomError` cuando una regla no se cumple. Recibe `JWTGenerator` y `EmailService` por constructor.
 
 `registerUser(dto)`
+
 1. `findOne({email})` → si existe: `badRequest("Email already exist!")`.
 2. Crea el `UserModel`, hashea la password con `BcryptAdapter.hash()` y **guarda después de hashear**.
 3. `sendEmailValidationLink(email)` → email de confirmación.
 4. Devuelve `UserEntity.fromObj(user).toPublic()`. Pendiente: devolver también token de sesión.
 
 `loginUser(dto)`
+
 1. `findOne({email})` → si no existe: `badRequest` con mensaje genérico.
 2. `BcryptAdapter.compare()` → si no casa: el **mismo** mensaje genérico. No se distingue "email no existe" de "password mala" para no dar pistas de qué cuentas hay registradas.
 3. `jwt.generateToken({id})`; como el adapter resuelve `null` en vez de lanzar, hay `if (!token) throw CustomError.internalServer(...)`.
 4. Devuelve `{ user, token }`.
 
 `sendEmailValidationLink(email)` — **privado**
+
 1. Firma un token con `{ email }` como payload.
 2. Construye el link `http://localhost:3000/api/auth/validate-email/<token>` y el HTML.
 3. `emailService.sendEmail(...)` → si devuelve `false`, `internalServer`.
@@ -214,6 +228,7 @@ La lógica de negocio: consulta la DB, hashea, firma tokens, manda emails y lanz
 El link está hardcodeado a `localhost:3000`; lo natural es que salga de una env (`WEBSERVICE_URL`) para que funcione en producción.
 
 `validateEmail(token)`
+
 1. `jwt.validateToken(token, p => typeof p.email === "string" ? { email: p.email } : null)` → aquí es donde se rellena el genérico del adapter.
 2. `null` → `unauthorized("Invalid token!")` (token caducado o firma mala: culpa del cliente).
 3. Sin `email` en el payload → `internalServer` (culpa nuestra al firmarlo).
@@ -225,6 +240,7 @@ Reparto de culpas: 401 cuando el token es malo, 500 cuando el estado del servido
 En Clean Architecture pura `registerUser`, `loginUser` y `validateEmail` serían **casos de uso**, uno por fichero, dependiendo de un repositorio abstracto (ver la sección de arriba sobre por qué no hay `infrastructure/`).
 
 ### `services/email.service.ts`
+
 Adapter de `nodemailer` con forma de service. Recibe `mailerService`, `mailerEmail`, `mailerSecretKey` por constructor (otra vez: **sin dependencias ocultas**, no lee `envs`) y crea el `Transporter` una sola vez al construirse.
 
 - `SendEmailOpt` — `{ to, from?, subject, htmlBody, attachments? }`.
@@ -273,18 +289,18 @@ GET /api/auth/validate-email/:token → validateEmail → jwt.validateToken
 
 ## Por qué esta estructura
 
-| Decisión | Beneficio |
-|---|---|
-| `domain` sin dependencias externas | cambias express o mongoose sin tocar las reglas |
-| DTO ≠ Entity | separa lo que aceptas de lo que expones |
-| DTO devuelve error, Entity lo lanza | entrada mala = culpa del cliente; DB rota = culpa del servidor |
-| Inyección por constructor | mockeable en tests, sin `new` escondidos |
-| Adapters en `config/` | librerías de terceros aisladas en un punto |
-| `envs` valida al importar | fallas al arrancar, no en producción a las 3am |
-| `CustomError` con `statusCode` | el service no importa express y aun así controla el status |
-| seed del JWT y credenciales del mailer inyectadas desde `routes.ts` | adapters y services sin dependencias ocultas y testeables |
-| adapters que devuelven `null`/`false` en vez de lanzar | el que llama decide el status HTTP, el adapter no opina de negocio |
-| sin `infrastructure/` ni repositorios | menos ceremonia para un solo dominio; se paga con tests que mockean Mongoose |
+| Decisión                                                            | Beneficio                                                                    |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `domain` sin dependencias externas                                  | cambias express o mongoose sin tocar las reglas                              |
+| DTO ≠ Entity                                                        | separa lo que aceptas de lo que expones                                      |
+| DTO devuelve error, Entity lo lanza                                 | entrada mala = culpa del cliente; DB rota = culpa del servidor               |
+| Inyección por constructor                                           | mockeable en tests, sin `new` escondidos                                     |
+| Adapters en `config/`                                               | librerías de terceros aisladas en un punto                                   |
+| `envs` valida al importar                                           | fallas al arrancar, no en producción a las 3am                               |
+| `CustomError` con `statusCode`                                      | el service no importa express y aun así controla el status                   |
+| seed del JWT y credenciales del mailer inyectadas desde `routes.ts` | adapters y services sin dependencias ocultas y testeables                    |
+| adapters que devuelven `null`/`false` en vez de lanzar              | el que llama decide el status HTTP, el adapter no opina de negocio           |
+| sin `infrastructure/` ni repositorios                               | menos ceremonia para un solo dominio; se paga con tests que mockean Mongoose |
 
 ---
 
