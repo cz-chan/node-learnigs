@@ -49,6 +49,12 @@ export class CategoryController {
 
 	// con Express v5 necesito tipar el el tipo de Response con tipo de locals que se recibe
 	getCategories = async (req: Request, resp: Response<any, AuthLocals>) => {
-		resp.json("Get categories");
+		try {
+			const categories = await this.categoryService.getCategories();
+
+			resp.json(categories);
+		} catch (error) {
+			this.handleError(error, resp);
+		}
 	};
 }
