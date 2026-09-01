@@ -1,14 +1,8 @@
 import { CategoryModel } from "../../data/mongodb/models/category.model.ts";
 import { CreateCategoryDTO } from "../../domain/dtos/category/create-category.dto.ts";
+import { CategoryEntity } from "../../domain/entities/category.entity.ts";
 import type { UserEntity } from "../../domain/entities/user.entity.ts";
 import { CustomError } from "../../domain/errors/custom.error.ts";
-
-export interface CategoryOptions {
-	// el schema de la opciones de la categoría debe ser igual a lo qeu devuelve la categoría
-	id: string;
-	name: string;
-	available: boolean;
-}
 
 export class CategoryServices {
 	//DY
@@ -46,7 +40,7 @@ export class CategoryServices {
 		}
 	}
 
-	public async getCategories(): Promise<CategoryOptions[] | null> {
+	public async getCategories(): Promise<CategoryEntity[] | null> {
 		// interacción con DB === trycatch
 		try {
 			const categories = await CategoryModel.find();
@@ -55,15 +49,10 @@ export class CategoryServices {
 			// if (!categories) throw CustomError.badRequest("Any category here");
 			if (categories.length === 0)
 				throw CustomError.badRequest("Any category here");
-			return categories.map((category) => {
-				const { id, name, available } = category;
-				return {
-					id,
-					name,
-					available,
-				};
-			});
+			return categories.map((category) => CategoryEntity.fromObj(category));
 		} catch (error) {
+			if (error instanceof CustomError) throw error; // los tuyos pasan tal cual
+			console.log({ error }); // esto iria a un logger
 			throw CustomError.internalServer("Internal Server Error");
 		}
 	}
