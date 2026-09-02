@@ -9,7 +9,7 @@ export class AppRoutes {
 		router.use("/api/auth/", AuthRoutes.routes);
 
 		// asigno las rutas que he creado con el "/" en el prsentation/category/rouest a algún path de mi app
-		router.use("/api/category/", CategoryRoutes.routes);
+		router.use("/api/categories/", CategoryRoutes.routes);
 
 		return router;
 	}
