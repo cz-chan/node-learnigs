@@ -5,6 +5,7 @@ import { CustomError } from "../../domain/errors/custom.error.ts";
 import { CreateCategoryDTO } from "../../domain/dtos/category/create-category.dto.ts";
 import type { AuthLocals } from "../middlewares/auth.middleware.ts";
 import type { CategoryServices } from "../services/category.service.ts";
+import { PaginationDTO } from "../../domain/dtos/shared/pagination.dto.ts";
 
 export class CategoryController {
 	// privado porque SOLO esta clase necesita leerlo
@@ -49,8 +50,18 @@ export class CategoryController {
 
 	// con Express v5 necesito tipar el el tipo de Response con tipo de locals que se recibe
 	getCategories = async (req: Request, resp: Response<any, AuthLocals>) => {
+		// obtener los query. los querys por defecto no extan, pero les dices que van a ser esos
+		// y si quieres, le añades un valor por defecto
+		const { page = 1, limit = 10 } = req.query;
+
+		// como pueden ser strings y le oblihgas a number, le pones el "+" delante
+		const [error, paginationDto] = PaginationDTO.create(+page, +limit);
+		if (!paginationDto) return resp.status(400).json({ error });
+
+		// resp.json(paginationDto);
 		try {
-			const categories = await this.categoryService.getCategories();
+			const categories =
+				await this.categoryService.getCategories(paginationDto);
 
 			resp.json(categories);
 		} catch (error) {
