@@ -32,6 +32,13 @@ export class CategoryServices {
 	// }
 
 	public async createCategory(
+		/**
+		 * para crear una categoría el propio CreateCategoryDTO debería recibir el id
+		 * del usuario y no como argumentos separados. La seguridad parte en el modelo de
+		 * crear categorías con el el servicio. Es decir, en el CreateCategoryDTO solo
+		 * recibe el name y el available, tb debería estar el user_id para validar que alguien
+		 * con id válido puede hacer eso.
+		 */
 		createCategoryDto: CreateCategoryDTO,
 		user: UserEntity,
 	) {
