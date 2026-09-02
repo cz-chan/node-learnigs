@@ -3,7 +3,7 @@ los middlewares no son más que funciones que se colocan delante de algo,
 en este caso de la ruta a la cual se quiere acceder, para que ejecute cierto 
 código. En este caso, el middleware como es de authentication, busca validar 
 el toquen del usuario qeu está pidiendo la category, si no existe o no es válido 
-el token, no le deberá dejar acceder al contenido que devuelve al ruta /api/category
+el token, no le deberá dejar acceder al contenido que devuelve al ruta /api/categories
 */
 
 import type { NextFunction, Request, Response } from "express";
