@@ -7,12 +7,29 @@ import { CustomError } from "../../domain/errors/custom.error.ts";
 import type { PaginatedResponse } from "../../domain/interfaces/pagination/paginated-response.interface.ts";
 
 export class CategoryServices {
-	private readonly paginationDto: PaginationDTO;
+	/*
+	el paginationDTO no es necesario pasarlo como dependencia porque routes.ts 
+	se ejecuta una sola vez. Ahí no hay request, no hay ?page=2, no hay nada que pasarle. 
+	Si crearas un PaginationDTO ahí, sería el mismo objeto congelado para todas las 
+	peticiones de todos los usuarios durante toda la vida del proceso
 
-	//DY
-	constructor(paginationDto: PaginationDTO) {
-		this.paginationDto = paginationDto;
-	}
+	La regla: el constructor es para dependencias de vida de app (modelos, adapters,
+	otros services, config). Los parámetros de método son para datos de vida de 
+	request (los DTOs, el user).
+
+	Al igual que el createCategoryDTO no lo estoy pasando por parámetro sino como 
+	dependencia.
+
+	el campo "private readonly paginationDto" nunca se lee en la clase — getCategories 
+	usa el parámetro, no "this.paginationDto". Eso ya te confirmaba que no era una dependencia
+	al igual que en el createCategoryDTO tp se usa el "this."
+	*/
+	// private readonly paginationDto: PaginationDTO;
+
+	// DY
+	// constructor(paginationDto: PaginationDTO) {
+	// 	this.paginationDto = paginationDto;
+	// }
 
 	public async createCategory(
 		createCategoryDto: CreateCategoryDTO,
