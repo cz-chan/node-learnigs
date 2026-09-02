@@ -1,12 +1,18 @@
 import { CategoryModel } from "../../data/mongodb/models/category.model.ts";
 import { CreateCategoryDTO } from "../../domain/dtos/category/create-category.dto.ts";
+import type { PaginationDTO } from "../../domain/dtos/shared/pagination.dto.ts";
 import { CategoryEntity } from "../../domain/entities/category.entity.ts";
 import type { UserEntity } from "../../domain/entities/user.entity.ts";
 import { CustomError } from "../../domain/errors/custom.error.ts";
+import type { PaginatedResponse } from "../../domain/interfaces/pagination/paginated-response.interface.ts";
 
 export class CategoryServices {
+	private readonly paginationDto: PaginationDTO;
+
 	//DY
-	constructor() {}
+	constructor(paginationDto: PaginationDTO) {
+		this.paginationDto = paginationDto;
+	}
 
 	public async createCategory(
 		createCategoryDto: CreateCategoryDTO,
@@ -40,16 +46,85 @@ export class CategoryServices {
 		}
 	}
 
-	public async getCategories(): Promise<CategoryEntity[] | null> {
+	public async getCategories(
+		/*
+		la paginación no es opcional porque por defecto vas a mostrar 10 
+		por página siempre a no ser que el usuario manualmente te lo cambie
+		*/
+		paginationDto: PaginationDTO,
+	): Promise<PaginatedResponse<CategoryEntity> | CustomError> {
 		// interacción con DB === trycatch
-		try {
-			const categories = await CategoryModel.find();
 
-			// no devuelve nada ya que siempre es [] aunque esté vacio, la validación es con .length
-			// if (!categories) throw CustomError.badRequest("Any category here");
-			if (categories.length === 0)
-				throw CustomError.badRequest("Any category here");
-			return categories.map((category) => CategoryEntity.fromObj(category));
+		// el page y limit ya vienen validadasa del PaginationDto
+		const { page, limit } = paginationDto;
+
+		try {
+			/*
+			forma de hacer los 2 awaits de manera simultanea (los argumentos 
+			están en orden con forma a lo que tien que hacer en el await)
+			así evitas que una sea bloqueante de la otra y todo se hace más rápido
+			*/
+			const [total, categories] = await Promise.all([
+				CategoryModel.countDocuments(),
+				CategoryModel.find()
+					.skip((page - 1) * limit)
+					.limit(limit),
+			]);
+
+			// necesitas el total para saber SI HAY categorías y CUÁNTAS páginas pueden existir con ese límite
+			// const total = await CategoryModel.countDocuments();
+
+			// find() SIEMPRE devuelve [] aunque esté vacío, así que !categories nunca es true
+			// y un [] vacío aquí ya no significa "error": lo has validado arriba con el total
+			// const categories = await CategoryModel.find()
+			// 	.skip((page - 1) * limit)
+			// 	.limit(limit); // trae la cantidad de registros
+			/*
+			el .skip() es la forma con la que puedes hacer la paginación
+			este skip lo que hace es decirle a la find de la categoría QUÉ CANTIDAD
+			DE REGISTROS NECESITAS SALTARTE
+
+			El skip empieza en el 0 que es sinónimo de la página 1 (como en arrays)
+			y el límite es la cantidad de registros que quieres ver (en este caso saltar)
+
+			Por lo que un .skip( 'page=1' * 'limit=10') sería haber saltado lso primeros
+			10 resultados, que sería lo mismo que estar en la página 2 porque has seteado que 
+			el límite para ti son 10 por página (está por defecto)
+
+			la página 1 sería .skip('page=1'-1=0 * 'limit=10') = 0, es decir, no saltas nada.
+			la página 2 sería con el page = 1, la página 3 sería con page = 2 (parecido a los arrays)
+			*/
+
+			if (total === 0)
+				throw CustomError.notFound("There are no categories created yet");
+
+			// Math.ceil porque 21 registros con limit 10 son 3 páginas, no 2.1
+			const totalPages = Math.ceil(total / limit);
+
+			if (page > totalPages)
+				throw CustomError.badRequest(
+					`Page ${page} does not exist. There are ${total} categories, so with a limit of ${limit} the last page is ${totalPages}`,
+				);
+
+			return {
+				/*
+				es común en las APIs devolver un objeto con elementos adicionales 
+				que pueden ser útiles y no solo lo que pide a no ser que el mismo haga el filtro
+				*/
+				page: page,
+				limit: limit,
+				total: total,
+				prev:
+					page - 1 > 0
+						? `/api/categories?page=${page - 1}&limit=${limit}`
+						: null,
+				next:
+					page < totalPages
+						? `/api/categories?page=${page + 1}&limit=${limit}`
+						: null,
+
+				data: categories.map((category) => CategoryEntity.fromObj(category)),
+			};
 		} catch (error) {
 			if (error instanceof CustomError) throw error; // los tuyos pasan tal cual
 			console.log({ error }); // esto iria a un logger
