@@ -1,3 +1,5 @@
+import { regex } from "../../../config/regex.ts";
+
 export class CreateProductDTO {
 	public readonly name: string;
 	public readonly isAvailable: boolean;
@@ -41,7 +43,10 @@ export class CreateProductDTO {
 		if (!name) return ["Missing name", undefined];
 		if (!description) return ["Missing description", undefined];
 		if (!user) return ["Missing user", undefined];
+		if (!regex.mongoId.test(user)) return ["User id is not valid", undefined];
 		if (!category) return ["Missing category", undefined];
+		if (!regex.mongoId.test(category))
+			return ["Category id is not valid", undefined];
 
 		// validación del boolean y no un string
 		let isAvailableBoolean = false;
