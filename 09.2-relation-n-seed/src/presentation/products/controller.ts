@@ -3,9 +3,15 @@
 import type { Request, Response } from "express";
 import { CustomError } from "../../domain/errors/custom.error.ts";
 import { PaginationDTO } from "../../domain/dtos/shared/pagination.dto.ts";
+import { CreateProductDTO } from "../../domain/dtos/products/create-products.dto.ts";
+import type { ProductService } from "../services/product.service.ts";
 
 export class ProductController {
-	constructor() {}
+	public readonly productService: ProductService;
+
+	constructor(productService: ProductService) {
+		this.productService = productService;
+	}
 
 	private handleError(error: unknown, resp: Response) {
 		if (error instanceof CustomError) {
@@ -15,7 +21,17 @@ export class ProductController {
 
 	// necesitas el arrow porque quieres que se mantenga el "this"
 	createProduct = async (req: Request, resp: Response) => {
-		return resp.json("create product");
+		const [error, createProductDto] = CreateProductDTO.create(req.body);
+
+		if (!createProductDto) return resp.status(400).json({ error });
+
+		try {
+			const prod = await this.productService.createProduct(createProductDto);
+
+			resp.status(201).json(prod);
+		} catch (error) {
+			this.handleError(error, resp);
+		}
 	};
 
 	getProducts = async (req: Request, resp: Response) => {
@@ -25,6 +41,12 @@ export class ProductController {
 		const [error, paginationDto] = PaginationDTO.create(+page, +limit);
 		if (!paginationDto) return resp.status(400).json({ error });
 
-		return resp.json("get products");
+		try {
+			const prod = await this.productService.getProducts(paginationDto);
+
+			resp.status(201).json(prod);
+		} catch (error) {
+			this.handleError(error, resp);
+		}
 	};
 }
