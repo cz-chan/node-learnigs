@@ -1,4 +1,5 @@
 import { regex } from "../../../config/regex.ts";
+import { IsMongoID } from "../../../config/validators/mongodb/mongo-id.validator.ts";
 
 export class CreateProductDTO {
 	public readonly name: string;
@@ -43,10 +44,12 @@ export class CreateProductDTO {
 		if (!name) return ["Missing name", undefined];
 		if (!description) return ["Missing description", undefined];
 		if (!user) return ["Missing user", undefined];
-		if (!regex.mongoId.test(user)) return ["User id is not valid", undefined];
+		// if (!regex.mongoId.test(user)) return ["User id is not valid", undefined]; // forma "débil"
+		if (!IsMongoID.isValid(user)) return ["Invalid User ID", undefined];
 		if (!category) return ["Missing category", undefined];
-		if (!regex.mongoId.test(category))
-			return ["Category id is not valid", undefined];
+		// if (!regex.mongoId.test(category))
+		// 	return ["Category id is not valid", undefined];
+		if (!IsMongoID.isValid(category)) return ["Invalid category id", undefined];
 
 		// validación del boolean y no un string
 		let isAvailableBoolean = false;
