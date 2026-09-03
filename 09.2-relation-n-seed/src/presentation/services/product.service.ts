@@ -72,7 +72,36 @@ export class ProductService {
 				ProductModel.countDocuments(),
 				ProductModel.find()
 					.skip((page - 1) * limit)
-					.limit(limit),
+					.limit(limit)
+					/*
+					con el populate puedes referenciar documentos de otras colecciones, lo 
+					que hace es crear una query extra por detrás cuando encuentra ese id
+					de otra colección, va a esa colección y te trae aquello que haya sobre ella
+					o lo que le hayas dicho que te traiga en el .set("toJSON") del schema de ese obj
+					https://mongoosejs.com/docs/populate.html#population
+
+					en este caso, al hacer un getProduct (GET al /api/products) lo que 
+					buscas que te devuelva es el proprio producto primero, después qué usuario
+					ha creado el producto (con las distintas propiedades que le has pedido
+					que te muestre en el .set("toJSON", {...}) ) y después, el de la categoría,
+					que a su vez tiene una relación con el User.
+
+					Si en esta categoría solo quieres que te devuelva el id del que creó la categoría, 
+					con usar símplemente: 
+						.populate(["user", "category"]) te bastaría porque te muestra el objeto user y 
+						el objeto category pero en este último, solo el id del user.
+
+						Si tb quieres desestructurar el user del category, necesitas decirle además que 
+						el populete del path user, es decir:
+						.populate(["user", {path: "category", populate: {path: user}}])
+					*/
+					.populate([
+						"user",
+						{
+							path: "category",
+							populate: { path: "user" },
+						},
+					]),
 			]);
 
 			if (total === 0)
@@ -103,8 +132,8 @@ export class ProductService {
 					isAvailable: product.isAvailable,
 					price: product.price,
 					description: product.description ?? null,
-					user: product.user?.toString() ?? null,
-					category: product.category?.toString() ?? null,
+					user: product.user?.toJSON() ?? null,
+					category: product.category?.toJSON() ?? null,
 				})),
 			};
 		} catch (error) {
