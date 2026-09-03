@@ -18,7 +18,7 @@ const productSchema = new mongoose.Schema({
 	},
 	description: {
 		type: String,
-		require: true,
+		required: true,
 	},
 	// toda categorías debe tener una realción con el schema de userSchema
 	user: {
