@@ -17,7 +17,7 @@ const categorySchema = new mongoose.Schema({
 	user: {
 		type: Schema.Types.ObjectId, // esto nos obliga a que sea un id de mongo
 		ref: "User", // esta referencia es el nombre que le pusiste al modelo (en este schema es "Category" ⬇️)
-		require: true,
+		required: true,
 	},
 });
 
