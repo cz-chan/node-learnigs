@@ -21,7 +21,12 @@ export class ProductController {
 
 	// necesitas el arrow porque quieres que se mantenga el "this"
 	createProduct = async (req: Request, resp: Response) => {
-		const [error, createProductDto] = CreateProductDTO.create(req.body);
+		// const [error, createProductDto] = CreateProductDTO.create(req.body);
+		const [error, createProductDto] = CreateProductDTO.create({
+			...req.body,
+			// recoges el id del usuario del resp.locals (en express v5) ya que lo necesitas para crear el producto
+			user: resp.locals.user.id,
+		});
 
 		if (!createProductDto) return resp.status(400).json({ error });
 
