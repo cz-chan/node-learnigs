@@ -8,7 +8,8 @@ const categorySchema = new mongoose.Schema({
 		required: [true, "Name is required"],
 		unique: true,
 	},
-	available: {
+	isAvailable: {
+		// todas las properties necesitan tener el mismo nombre
 		type: Boolean,
 		default: false,
 	},
