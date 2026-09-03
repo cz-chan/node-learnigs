@@ -8,7 +8,9 @@ const productSchema = new mongoose.Schema({
 		required: [true, "Name is required"],
 		unique: true,
 	},
-	available: {
+	isAvailable: {
+		// la propiedades deben tener exactamente los mismos nombres. no puedo poner
+		// isAvailable y en los service o entities available aunque sean lo mismo y para lo mismo
 		type: Boolean,
 		default: false,
 	},
