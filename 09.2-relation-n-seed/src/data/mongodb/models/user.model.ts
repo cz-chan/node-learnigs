@@ -29,4 +29,14 @@ const userSchema = new mongoose.Schema({
 	},
 });
 
+userSchema.set("toJSON", {
+	// esto lo que hace es qeu el objeto, cunado pasa a json, le cambias la visibilidad de las propiedades
+	// o le dices qué quieres mostrasr y como
+	virtuals: true,
+	versionKey: false, // hace que no se vea el __v,
+	transform: function (doc, { _id, password, ...rest }) {
+		return rest; // hago que devuelva el rest (todo excepto el __v y _id)
+	},
+});
+
 export const UserModel = mongoose.model("User", userSchema);

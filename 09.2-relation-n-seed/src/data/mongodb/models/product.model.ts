@@ -36,4 +36,12 @@ const productSchema = new mongoose.Schema({
 	},
 });
 
+productSchema.set("toJSON", {
+	virtuals: true,
+	versionKey: false, // hace que no se vea el __v,
+	transform: function (doc, { _id, ...rest }) {
+		return rest; // hago que devuelva el rest (todo excepto el __v y _id)
+	},
+});
+
 export const ProductModel = mongoose.model("Product", productSchema);
