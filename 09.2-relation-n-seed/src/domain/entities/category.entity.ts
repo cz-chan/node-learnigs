@@ -15,7 +15,7 @@ export class CategoryEntity {
 		const { name, isAvailable, id } = options;
 
 		if (!name) {
-			throw CustomError.badRequest("Missing email");
+			throw CustomError.badRequest("Missing name");
 		}
 		if (isAvailable === undefined) {
 			throw CustomError.badRequest("Missing isAvailable");
