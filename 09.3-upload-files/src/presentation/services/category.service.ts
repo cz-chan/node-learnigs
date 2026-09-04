@@ -61,7 +61,7 @@ export class CategoryServices {
 			return {
 				id: category.id,
 				name: category.name,
-				available: category.available,
+				available: category.isAvailable,
 			};
 		} catch (error) {
 			// estos errores no puedes dárselos a los usuarios, necesitas consumirlos tu mismo
