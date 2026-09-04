@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import { raw, type Request, type Response } from "express";
 import { CustomError } from "../../domain/errors/custom.error.ts";
 import type { FileUploadService } from "../services/file-upload.service.ts";
 import { FileUploadAdapter } from "../../config/file-upload/file-upload.adapter.ts";
@@ -21,12 +21,10 @@ export class UploadFilesController {
 	public getFiles = async (req: Request, resp: Response) => {
 		return resp.json("get files");
 	};
-	public uploadFile = async (req: Request, resp: Response) => {
-		// te aseguras de que siempre viene un file
-		// if (!req.files || Object.keys(req.files).length === 0) {
-		// 	return resp.status(400).json({ error: "No files were selected" });
-		// } -> ya no hace flata porque he construido el adapter y es lo que hace el single
-
+	public uploadFile = async (
+		req: Request<{ type: string }>,
+		resp: Response,
+	) => {
 		try {
 			// cojo el file que me trae el usuario en la request
 			const file = await FileUploadAdapter.single(req.files);
@@ -35,8 +33,10 @@ export class UploadFilesController {
 				return resp.status(400).json({ error: "No files were selected" });
 			}
 
-			// creo el file dentro de la ruta (o donde fuera) que le haya dicho en el .servive.te
-			const myFile = await this.fileUploadService.uploadSingleFile(file);
+			const myFile = await this.fileUploadService.uploadSingleFile(
+				file,
+				req.params.type,
+			);
 
 			// respondo con el nombre del archivo aunqe no haría falta pero para que el usuario
 			// vea que se ha compleyado con éxito
