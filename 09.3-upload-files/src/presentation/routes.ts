@@ -2,6 +2,7 @@ import { Router } from "express";
 import { AuthRoutes } from "./auth/routes.ts";
 import { CategoryRoutes } from "./category/routes.ts";
 import { ProductRoutes } from "./products/routes.ts";
+import { FileUploadRoutes } from "./file-upload/routes.ts";
 
 export class AppRoutes {
 	static get routes(): Router {
@@ -13,6 +14,8 @@ export class AppRoutes {
 		router.use("/api/categories/", CategoryRoutes.routes);
 
 		router.use("/api/products/", ProductRoutes.routes);
+
+		router.use("/api/files/", FileUploadRoutes.routes);
 
 		return router;
 	}
