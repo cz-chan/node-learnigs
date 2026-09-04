@@ -1,5 +1,6 @@
 import express, { Router } from "express";
 import path from "node:path";
+import { FileUploadAdapter } from "../config/file-upload/file-upload.adapter.ts";
 
 interface Options {
 	port: number;
@@ -27,6 +28,7 @@ export class Server {
 		//* Middlewares
 		this.app.use(express.json()); // raw
 		this.app.use(express.urlencoded({ extended: true })); // x-www-form-urlencoded
+		this.app.use(FileUploadAdapter.middleware()); // middleware de express-fileupload
 
 		//* Public Folder
 		this.app.use(express.static(this.publicPath));
