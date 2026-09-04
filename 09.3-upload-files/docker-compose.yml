@@ -1,0 +1,28 @@
+name: 09.3-upload-files
+
+services:
+  mongo-db:
+    image: mongo:8.2
+    environment:
+      #debe ser el mismo nombre que la db de MONGO
+      MONGO_INITDB_ROOT_USERNAME: mongo-user-upload-file
+      MONGO_INITDB_ROOT_PASSWORD: 123456
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - 27017:27017
+
+  # postgres-db:
+  #   image: postgres:15.3
+  #   restart: always
+  #   environment:
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_DB: my-db
+  #     POSTGRES_PASSWORD: 123456
+  #   volumes:
+  #     - ./postgres:/var/lib/postgresql/data
+  #   ports:
+  #     - 5432:5432
+
+volumes:
+  mongo-data:
