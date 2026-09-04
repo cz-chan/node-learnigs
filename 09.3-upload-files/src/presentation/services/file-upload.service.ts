@@ -2,9 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { CustomError } from "../../domain/errors/custom.error.ts";
 import { FileUploadEntity } from "../../domain/entities/file-upload.entity.ts";
+import { UUID } from "../../config/uuid/uuid.adapter.ts";
 
 export class FileUploadService {
-	constructor() {}
+	private readonly uuid: UUID;
+
+	constructor(uuid: UUID) {
+		this.uuid = UUID.v4();
+	}
 
 	// verifica si donde se va a grabar el file/s existe
 	private checkFolder(folderPath: string) {
@@ -20,7 +25,14 @@ export class FileUploadService {
 	) {
 		try {
 			// coges la extensión del mimetipe console.log(mimetype) -> 'image/jpeg'
-			const fileExtension = file.mimetype.split("/").at(1);
+			const fileExtension = file.mimetype.split("/").at(1) ?? "";
+
+			// verificación de la extensión
+			if (!validExtensions.includes(fileExtension)) {
+				throw CustomError.badRequest(
+					`Invalid extension: ${fileExtension}, valid ones: ${validExtensions}`,
+				);
+			}
 
 			const pathDestination = path.resolve(
 				// lugar donde se cre la carpeta
@@ -34,14 +46,17 @@ export class FileUploadService {
 			// verificar la extensión
 
 			// mueves el archivo que se ha subido allá donde le digas con mv
-			const fileName = `my-image.${fileExtension}`;
+			// const fileName = `my-image.${fileExtension}`; -> NOMBRE DEL ARCHIVO GENÉRICO
+			const fileName = `${this.uuid}.${fileExtension}`;
 			await file.move(`${pathDestination}/${fileName}`);
 
 			return { fileName };
 		} catch (error) {
 			console.log(`${error}`);
 
-			throw CustomError.internalServer("Error uploading file");
+			throw error;
+			// throw CustomError.internalServer("Error uploading file");
+			// con esto no puedo leer el error del invalid extension
 		}
 	}
 
