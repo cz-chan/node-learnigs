@@ -3,22 +3,32 @@ import path from "node:path";
 import { CustomError } from "../../domain/errors/custom.error.ts";
 import { FileUploadEntity } from "../../domain/entities/file-upload.entity.ts";
 import { UUID } from "../../config/uuid/uuid.adapter.ts";
-import {
-	VALID_EXTENSIONS,
-	VALID_TYPES,
-	type ValidExtensions,
-	type ValidTypes,
+import type {
+	ValidExtensions,
+	ValidTypes,
 } from "../../config/file-upload/file-upload.constants.ts";
 
 export class FileUploadService {
 	private readonly uuid: typeof UUID;
-	private readonly validTypes: ValidTypes[];
-	private readonly validExtensions: ValidExtensions[];
+	/**
+	 * necesito poner readonly tb en los tipos y en el constructor
+	 * porque al ser constantes enums "tipadas" como 'as const', typescript
+	 * lo rechaza porque un ValidTypes[] permitiría push/splice sobre algo
+	 * declarado inmutable
+	 *
+	 * Dos conceptos distintos del readonly aquí:
+	 * 	1. private readonly validTypes → no puedes reasignar el campo
+	 * 	-> this.validTypes = otro -> prohibido
+	 * 	2.  readonly ValidTypes[] → no puedes mutar el array
+	 * 	-> no puedes hacer .push/.pop ...
+	 */
+	private readonly validTypes: readonly ValidTypes[];
+	private readonly validExtensions: readonly ValidExtensions[];
 
 	constructor(
-		uuid: typeof UUID = UUID,
-		validTypes: ValidTypes[],
-		validExtensions: ValidExtensions[],
+		uuid: typeof UUID,
+		validTypes: readonly ValidTypes[],
+		validExtensions: readonly ValidExtensions[],
 	) {
 		this.uuid = uuid;
 		this.validTypes = validTypes;
@@ -26,11 +36,11 @@ export class FileUploadService {
 	}
 
 	private isValidType(type: string): type is ValidTypes {
-		return VALID_TYPES.includes(type as ValidTypes);
+		return this.validTypes.includes(type as ValidTypes);
 	}
 
 	private isValidExtension(ext: string): ext is ValidExtensions {
-		return VALID_EXTENSIONS.includes(ext as ValidExtensions);
+		return this.validExtensions.includes(ext as ValidExtensions);
 	}
 
 	// verifica si donde se va a grabar el file/s existe
