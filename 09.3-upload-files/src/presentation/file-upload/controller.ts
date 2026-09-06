@@ -2,6 +2,7 @@ import { raw, type Request, type Response } from "express";
 import { CustomError } from "../../domain/errors/custom.error.ts";
 import type { FileUploadService } from "../services/file-upload.service.ts";
 import { FileUploadAdapter } from "../../config/file-upload/file-upload.adapter.ts";
+import { handleError } from "../shared/handle-error.ts";
 
 export class UploadFilesController {
 	private readonly fileUploadService: FileUploadService;
@@ -10,13 +11,14 @@ export class UploadFilesController {
 		this.fileUploadService = fileUploadService;
 	}
 
-	private handleError = (error: unknown, resp: Response) => {
-		if (error instanceof CustomError)
-			return resp.status(error.statusCode).json({ error: error.message });
+	// he creado la función a parte en presentation/shared/handle-error.ts para reutilizarla
+	// private handleError = (error: unknown, resp: Response) => {
+	// 	if (error instanceof CustomError)
+	// 		return resp.status(error.statusCode).json({ error: error.message });
 
-		console.log(`${error}`); // esto tendría que ir a winston o a un logger
-		return resp.status(500).json({ error: "Internal server error" });
-	};
+	// 	console.log(`${error}`); // esto tendría que ir a winston o a un logger
+	// 	return resp.status(500).json({ error: "Internal server error" });
+	// };
 
 	public getFiles = async (req: Request, resp: Response) => {
 		return resp.json("get files");
@@ -46,7 +48,9 @@ export class UploadFilesController {
 			resp.json(myFile);
 			// console.log({ body: req.body });
 		} catch (error) {
-			this.handleError(error, resp);
+			// al no ser un método de la calse y ser función externa, el this. no hace falta
+			// this.handleError(error, resp);
+			handleError(error, resp);
 		}
 	};
 
@@ -73,7 +77,8 @@ export class UploadFilesController {
 			resp.json(myFiles);
 			// console.log({ body: req.body });
 		} catch (error) {
-			this.handleError(error, resp);
+			handleError(error, resp);
+			// this.handleError(error, resp);
 		}
 	};
 }
