@@ -10,3 +10,5 @@ export const VALID_EXTENSIONS = [
 
 export type ValidTypes = (typeof VALID_TYPES)[number];
 export type ValidExtensions = (typeof VALID_EXTENSIONS)[number];
+
+export const FILE_FIELD = "file";
