@@ -21,6 +21,7 @@ export class UploadFilesController {
 	public getFiles = async (req: Request, resp: Response) => {
 		return resp.json("get files");
 	};
+
 	public uploadFile = async (
 		req: Request<{ type: string }>,
 		resp: Response,
@@ -29,9 +30,10 @@ export class UploadFilesController {
 			// cojo el file que me trae el usuario en la request
 			const file = await FileUploadAdapter.single(req.files);
 
-			if (!file) {
-				return resp.status(400).json({ error: "No files were selected" });
-			}
+			// este files va al middleware (gracias a los throw del file-upload.adapter.ts)
+			// if (!file) {
+			// 	return resp.status(400).json({ error: "No files were selected" });
+			// }
 
 			const myFile = await this.fileUploadService.uploadSingleFile(
 				file,
@@ -40,11 +42,14 @@ export class UploadFilesController {
 
 			// respondo con el nombre del archivo aunqe no haría falta pero para que el usuario
 			// vea que se ha compleyado con éxito
+
 			resp.json(myFile);
+			// console.log({ body: req.body });
 		} catch (error) {
 			this.handleError(error, resp);
 		}
 	};
+
 	public uploadFiles = async (req: Request, resp: Response) => {
 		return resp.json("Upload Multiple Files");
 	};
