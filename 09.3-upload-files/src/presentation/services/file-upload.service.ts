@@ -4,6 +4,7 @@ import { CustomError } from "../../domain/errors/custom.error.ts";
 import { FileUploadEntity } from "../../domain/entities/file-upload.entity.ts";
 import { UUID } from "../../config/uuid/uuid.adapter.ts";
 import {
+	FOLDER_SAVE_UPLOADED_FILES,
 	type ValidExtensions,
 	type ValidTypes,
 } from "../../config/file-upload/file-upload.constants.ts";
@@ -60,7 +61,7 @@ export class FileUploadService {
 		file: FileUploadEntity,
 		type: string,
 		// validExtensions: ValidExtensions[],
-		folder: string = "uploads", // el opcional siempre el último sino se hará obligatorio
+		folder: string = FOLDER_SAVE_UPLOADED_FILES, // el opcional siempre el último sino se hará obligatorio
 	) {
 		try {
 			// validación del tipo de type
@@ -115,7 +116,7 @@ export class FileUploadService {
 	public async uploadMultipleFile(
 		files: FileUploadEntity[],
 		type: string,
-		folder: string = "uploads",
+		folder: string = FOLDER_SAVE_UPLOADED_FILES,
 		// validExtensions: ValidExtensions[], // no es necesario, al igual que en el single porque
 		// lo estás validando con las isValidExtension privadas atanto ext como type
 	) {
