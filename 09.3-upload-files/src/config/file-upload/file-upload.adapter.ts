@@ -2,6 +2,8 @@
 import type { RequestHandler } from "express";
 import fileUpload, { type UploadedFile } from "express-fileupload";
 import { FileUploadEntity } from "../../domain/entities/file-upload.entity.ts";
+import { CustomError } from "../../domain/errors/custom.error.ts";
+import { FILE_FIELD } from "./file-upload.constants.ts";
 
 // tamaño del file que quiero subir
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 megas * 1024 bytes
@@ -22,22 +24,39 @@ export class FileUploadAdapter {
 		});
 	}
 
-	// static porque no guarda estado, no necesitas una instancia
+	// static porque no guarda estado, no necesitas una instancia nueva que crear
 	static async single(
 		files: fileUpload.FileArray | undefined | null, // los tipos me los dice express
-		field = "file",
+		// es el nombre del campo que tiene que pasar el usuario que contiene el file.
+		// Es como el "name", "password"... y ahí le añades el valor, pero este es el nombre del campo
+		field = FILE_FIELD,
 	) {
+		/**
+		 * en este punto no puedes usar el return undeifined porque como esto se usa en el
+		 * adapter, todas las validaciones que lleven a un undefined y no a que salte
+		 * un error (throw CustomError), en el controller dará error ya que estamos diciendo
+		 * que puede ser undefined.
+		 *
+		 * Necesitas capturar el error concreto en cada una de las excepciones para
+		 * poder abstraer al middleware si viene un file y además con el nombre file y
+		 * evitar repetir ese código tanto en el uploadFile como en el uploadFiles del controller
+		 */
+
 		// cuando alguien sube un archivo puede venir o no venir, venir en null o llamarse pero no tener nada
 
 		// cubre undefined y null -> Tiene que ir primero, porque la línea siguiente hace
 		// Object.keys(files) y eso con null lanza excepción.
-		if (!files) return undefined;
+		// if (!files) return undefined;
+		if (!files) throw CustomError.badRequest("No file were selected");
 
-		if (Object.keys(files).length === 0) return undefined; // cubre {} -> el objeto existe pero está vacío
+		// if (Object.keys(files).length === 0) return undefined; // cubre {} -> el objeto existe pero está vacío
+		if (Object.keys(files).length === 0)
+			throw CustomError.badRequest("Must be select a file");
 
 		// busca la clave "file" y si el formulario mandó el campo con otro nombre es undefined
 		const file = files[field] as UploadedFile;
-		if (!file) return undefined;
+		// if (!file) return undefined;
+		if (!file) throw CustomError.badRequest("The file name must be 'file'");
 
 		return FileUploadEntity.fromObj({
 			name: file.name,
@@ -48,5 +67,5 @@ export class FileUploadAdapter {
 		});
 	}
 
-	// public async multiple() {}
+	// static async multiple() {}
 }
