@@ -56,7 +56,7 @@ export class FileUploadAdapter {
 		// busca la clave "file" y si el formulario mandó el campo con otro nombre es undefined
 		const file = files[field] as UploadedFile;
 		// if (!file) return undefined;
-		if (!file) throw CustomError.badRequest("The file name must be 'file'");
+		if (!file) throw CustomError.badRequest("The field name must be 'file'");
 
 		return FileUploadEntity.fromObj({
 			name: file.name,
@@ -67,5 +67,32 @@ export class FileUploadAdapter {
 		});
 	}
 
-	// static async multiple() {}
+	static async multiple(
+		files: fileUpload.FileArray | undefined | null,
+		field = FILE_FIELD,
+	) {
+		if (!files) throw CustomError.badRequest("No files were selected");
+
+		if (Object.keys(files).length === 0)
+			throw CustomError.badRequest("Must be select more than a single file");
+
+		const someFiles = files[field] as UploadedFile[];
+
+		if (!someFiles)
+			throw CustomError.badRequest("The filed name must be 'file'");
+
+		/*
+			es la misma dinámica que el sigle pero al ser múltiple, necesitas
+			hacer la desestructuración del array por cada uno de los files
+			que llega
+		*/
+		return someFiles.map((file) =>
+			FileUploadEntity.fromObj({
+				name: file.name,
+				mimetype: file.mimetype,
+				size: file.size,
+				move: (destination: string) => file.mv(destination),
+			}),
+		);
+	}
 }
