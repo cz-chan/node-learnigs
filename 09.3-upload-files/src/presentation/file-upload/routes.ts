@@ -8,16 +8,21 @@ import {
 	VALID_TYPES,
 } from "../../config/file-upload/file-upload.constants.ts";
 import { FileUploadMiddleware } from "../middlewares/file-upload.middleware.ts";
+import { FsStorageAdapter } from "../../config/storage/storage.adapter.ts";
 
 export class FileUploadRoutes {
 	static get routes(): Router {
 		const router = Router();
 		const middleware = [AuthMiddleware.validateJWT];
 
+		// instancia de storage. le hace falta para saber dónde guardarlo y cómo crearlo
+		const storage = new FsStorageAdapter();
+
 		const uploadFile = new FileUploadService(
 			UUID,
 			VALID_TYPES,
 			VALID_EXTENSIONS,
+			storage,
 		);
 
 		const controller = new UploadFilesController(uploadFile);
