@@ -1,5 +1,4 @@
-import { raw, type Request, type Response } from "express";
-import { CustomError } from "../../domain/errors/custom.error.ts";
+import type { Request, Response } from "express";
 import type { FileUploadService } from "../services/file-upload.service.ts";
 import { FileUploadAdapter } from "../../config/file-upload/file-upload.adapter.ts";
 import { handleError } from "../shared/handle-error.ts";
