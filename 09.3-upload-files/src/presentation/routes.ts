@@ -3,6 +3,7 @@ import { AuthRoutes } from "./auth/routes.ts";
 import { CategoryRoutes } from "./category/routes.ts";
 import { ProductRoutes } from "./products/routes.ts";
 import { FileUploadRoutes } from "./file-upload/routes.ts";
+import { ImageRoutes } from "./images/routes.ts";
 
 export class AppRoutes {
 	static get routes(): Router {
@@ -16,6 +17,9 @@ export class AppRoutes {
 		router.use("/api/products/", ProductRoutes.routes);
 
 		router.use("/api/files/", FileUploadRoutes.routes);
+
+		// ruta donde van a estar todas las imágenes
+		router.use("/api/images/", ImageRoutes.routes);
 
 		return router;
 	}
