@@ -8,7 +8,7 @@ import {
 	type ValidExtensions,
 	type ValidTypes,
 } from "../../config/file-upload/file-upload.constants.ts";
-import type { Storage } from "../../domain/interfaces/services/storage.interface.ts";
+import type { Storage } from "../../config/storage/storage.interface.ts";
 
 export class FileUploadService {
 	private readonly uuid: typeof UUID;
