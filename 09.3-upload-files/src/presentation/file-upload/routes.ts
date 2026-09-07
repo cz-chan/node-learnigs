@@ -43,7 +43,9 @@ export class FileUploadRoutes {
 		// api/upload/sigle/<user|category|product>
 		// api/upload/multiple/<user|category|product>
 		// para que depende del tipo. lo qie hago es el :type
-		router.get("/", ...middleware, controller.getFiles);
+
+		// no tiene sentido la ruta getFiles (está en images el getImages)
+		// router.get("/", ...middleware, controller.getFiles);
 		router.post(
 			"/single/:type",
 			...middleware,

@@ -19,9 +19,9 @@ export class UploadFilesController {
 	// 	return resp.status(500).json({ error: "Internal server error" });
 	// };
 
-	public getFiles = async (req: Request, resp: Response) => {
-		return resp.json("get files");
-	};
+	// public getFiles = async (req: Request, resp: Response) => {
+	// 	return resp.json("get files");
+	// };
 
 	public uploadFile = async (
 		req: Request<{ type: string }>,
