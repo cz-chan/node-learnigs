@@ -9,7 +9,8 @@
 // ya estoy trayendo yo en concreto la promesa de /promises
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { Storage } from "../../domain/interfaces/services/storage.interface.ts";
+
+import type { Storage } from "./storage.interface.ts";
 
 export const GO_TO_ROOT = "../../../";
 
@@ -46,6 +47,19 @@ export class FsStorageAdapter implements Storage {
 		// }
 		await fs.mkdir(location, { recursive: true }); // espero que cree el directorio
 		this.ensuredLocations.add(location); // añado el location al set para decirle que ya está hecho
+	}
+
+	// comprueba si el recurso existe. NO se cachea en ensuredLocations:
+	// un fichero se puede borrar, una carpeta creada no desaparece sola
+	async exists(fileName: string): Promise<boolean> {
+		try {
+			await fs.stat(fileName); // resuelve si existe, lanza (ENOENT) si no
+			return true;
+		} catch {
+			// se traga también EACCES (permisos), pero para servir imágenes
+			// da igual: en ambos casos la respuesta es 404
+			return false;
+		}
 	}
 
 	// este adapter no puede ser static porque necesita guardar un estado (path)

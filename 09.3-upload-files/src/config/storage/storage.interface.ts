@@ -6,4 +6,7 @@ export interface Storage {
 
 	/** Prepara la ubicación para recibir ficheros */
 	ensureLocation(location: string): Promise<void>;
+
+	/** Comprueba si el recurso ya está en la ubicación. Para la funcionalidad de getImage */
+	exists(fileName: string): Promise<boolean>;
 }
