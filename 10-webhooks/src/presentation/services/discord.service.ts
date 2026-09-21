@@ -9,6 +9,13 @@ export class DiscordService {
 		// este body y content es específico de discord. es algo que necesita
 		const body = {
 			content: message,
+			// esto es secundario pero si quisieras mandar una foto
+			// embeds: [
+			// 	{
+			// 		// es obligatorio que la imagen se vea en el browser si la pegas, sino no funciona
+			// 		image: {url: 'https://image.url'}
+			// 	}
+			// ]
 		};
 
 		try {
