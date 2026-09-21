@@ -7,7 +7,7 @@ export interface GithubIssuePayload {
 	sender: Sender;
 }
 
-interface Issue {
+export interface Issue {
 	url: string;
 	repository_url: string;
 	labels_url: string;
