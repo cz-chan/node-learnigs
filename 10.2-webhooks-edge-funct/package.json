@@ -1,0 +1,31 @@
+{
+	"name": "10-webhooks",
+	"version": "1.0.0",
+	"description": "",
+	"main": "index.js",
+	"type": "module",
+	"packageManager": "pnpm@12.3.4",
+	"scripts": {
+		"dev": "node --watch src/app.ts",
+		"build": "rimraf ./dist && tsc -p tsconfig.build.json",
+		"start": "pnpm build && node dist/app.js"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.3.4",
+			"onFail": "download"
+		}
+	},
+	"devDependencies": {
+		"@types/express": "5.0.6",
+		"@types/node": "26.4.1",
+		"typescript": "6.0.3"
+	},
+	"dependencies": {
+		"express": "5.2.1"
+	}
+}
