@@ -13,34 +13,44 @@ export class GithubController {
 		// la maypría de gente mandan el body en la req como un string por lo que tendrás que hacer
 		// JSON.parse(body) para convertuirlo en json (dependerá cómo lo recibas y esté creado)
 		const payload: unknown = req.body;
-		// es unknown porque no es asignable a nada sin comprobar antes por lo que el obligo
-		// al propio compilador a validar por lo que creo una función que valide los tipos de star
-
-		const [error, githubStarDto] = GithubStarDTO.create(payload);
-		if (!githubStarDto) return resp.status(400).json({ error });
+		// es unknown porque no es asignable a nada sin comprobar antes de qué tipo es
+		// por lo que tengo que obligar a la validación de cualquier tipo
 
 		/*
     los headers con x-... suelen ser eventos personalizados y que ponga ese github no significa
 		que venha de ahí, tienes que hacer la verificación con la firma pero lo que dice este header
     es qué tipo de evento fue: issue, star, PR...
 		*/
-		const githubEvent = req.header("x-github-event") ?? "unknokn";
-		// const signature = req.header("x-hub-signature-256") ?? "unknokn";
+		const githubEvent = req.header("x-github-event") ?? "unknown";
+		// const signature = req.header("x-hub-signature-256") ?? "unknown";
 		// console.log(JSON.stringify(payload));
 
 		let message: string = "";
 
 		switch (githubEvent) {
 			case "star":
+				/*
+				 el DTO va dentro del case porque cada evento tiene un payload distinto y todos 
+				 entran por la misma URL. Lo único que los distingue es el header x-github-event. 
+				 Crear el DTO antes del switch es elegir un validador sin saber todavía qué 
+				 llegó → un issue validado como star siempre da 400.
+				*/
+
+				const [error, githubStarDto] = GithubStarDTO.create(payload);
+				if (!githubStarDto) return resp.status(400).json({ error });
+
 				message = this.githubService.onStar(githubStarDto);
 				break;
 
+			case "issues":
+				break;
+
 			default:
-				message = `Unkown event ${githubEvent}`;
+				message = `Unknown event ${githubEvent}`;
 		}
 
 		console.log({ message });
 
-		resp.status(201).send("acepted");
+		resp.status(201).send("accepted");
 	};
 }
