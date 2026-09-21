@@ -56,7 +56,24 @@ export function getPassword(key: string): string {
 	return value;
 }
 
+export function getToken(key: string): string | number {
+	let value: string | number = "";
+
+	if (key.length < 20) return "The key must be contain at least 20 characters";
+
+	if (typeof key === "string") {
+		value = getString(key);
+	}
+
+	if (typeof key === "number") {
+		value = getNumber(key);
+	}
+
+	return value;
+}
+
 export const envs = {
 	PORT: getPort("PORT"),
 	DISCORD_WEBHOOK: getString("DISCORD_WEBHOOK"),
+	SECRET_AUTH_TOKEN: getString("SECRET_AUTH_TOKEN"),
 } as const;
