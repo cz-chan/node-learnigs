@@ -2,6 +2,7 @@ import express from "express";
 import { envs } from "./config/envs.ts";
 import { GithubController } from "./presentation/github/controller.ts";
 import { GithubService } from "./presentation/services/github.service.ts";
+import { DiscordService } from "./presentation/services/discord.service.ts";
 
 (() => {
 	main();
@@ -16,8 +17,9 @@ function main() {
 	app.use(express.json());
 
 	const githubService = new GithubService();
+	const discordService = new DiscordService(envs.DISCORD_WEBHOOK);
 
-	const controller = new GithubController(githubService);
+	const controller = new GithubController(githubService, discordService);
 	app.post("/api/github", controller.webhookHandler);
 
 	app.listen(envs.PORT, () => {
