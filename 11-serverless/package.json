@@ -1,5 +1,5 @@
 {
-	"name": "10-webhooks",
+	"name": "11-serverless",
 	"version": "1.0.0",
 	"description": "",
 	"main": "index.js",
@@ -21,11 +21,8 @@
 		}
 	},
 	"devDependencies": {
-		"@types/express": "5.0.6",
 		"@types/node": "26.4.1",
+		"netlify-cli": "27.8.0",
 		"typescript": "6.0.3"
-	},
-	"dependencies": {
-		"express": "5.2.1"
 	}
 }
