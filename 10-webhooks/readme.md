@@ -18,6 +18,7 @@
    1. `"dev": "node --watch src/app.ts",`
    2. `"build": "rimraf ./dist && tsc -p tsconfig.build.json",`: rimraf es para borrar directorios si no los quieres pero tb puedes hacerlo a mano o usar bash.
    3. `"start": "pnpm build && node dist/app.js"`
+6. Levantas ngrok con `ngrok http 3000` para que pueda hacer las actions ya que así está configurado (mi proyecto)
 
 ## qué es esto
 
