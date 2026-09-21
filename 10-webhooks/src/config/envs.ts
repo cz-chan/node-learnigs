@@ -58,4 +58,5 @@ export function getPassword(key: string): string {
 
 export const envs = {
 	PORT: getPort("PORT"),
+	DISCORD_WEBHOOK: getString("DISCORD_WEBHOOK"),
 } as const;
