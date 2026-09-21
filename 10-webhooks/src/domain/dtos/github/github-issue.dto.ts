@@ -74,8 +74,8 @@ export class GithubIssueDTO {
 		if (typeof sender !== "object" || sender === null)
 			return ["sender is required", undefined];
 
-		const theSender = sender as Record<keyof Sender, unknown>;
-		if (typeof theSender.login !== "string")
+		const senderObj = sender as Record<keyof Sender, unknown>;
+		if (typeof senderObj.login !== "string")
 			return ["sender.login is required", undefined];
 
 		return [
@@ -85,7 +85,7 @@ export class GithubIssueDTO {
 				issueObj.number,
 				issueObj.title,
 				repoObj.name,
-				theSender.login,
+				senderObj.login,
 			),
 		];
 	}
