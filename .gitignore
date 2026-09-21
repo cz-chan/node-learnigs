@@ -38,3 +38,6 @@ postgres-test/
 !**/uploads/*/
 !**/uploads/**/.gitkeep
 
+
+# Local Netlify folder
+.netlify

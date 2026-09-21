@@ -73,7 +73,5 @@ export function getToken(key: string): string | number {
 }
 
 export const envs = {
-	PORT: getPort("PORT"),
-	DISCORD_WEBHOOK: getString("DISCORD_WEBHOOK"),
-	SECRET_AUTH_TOKEN: getString("SECRET_AUTH_TOKEN"),
+	IMPORTANT_VARIABLE: getString("IMPORTANT_VARIABLE"),
 } as const;

@@ -1,17 +1,17 @@
 {
 	"exclude": ["node_modules", "dist"], // extra
-	"include": ["src/**/*.ts"], //extra
+	"include": ["src/**/*.ts", "netlify/**/*.ts"], //extra
 	// Visit https://aka.ms/tsconfig to read more about this file
 	"compilerOptions": {
 		// File Layout
-		"rootDir": "src",
+		// "rootDir": "src", // lo define tsconfig.build.json
 		"outDir": "dist/",
 
 		// Environment Settings
 		// See also https://aka.ms/tsconfig/module
 		"module": "nodenext", // obliga a que siempre lleve la extensión los imports de los archivos
 		"target": "esnext",
-		"types": [],
+		"types": ["node"],
 		// For nodejs:
 		// "lib": ["esnext"],
 		// "types": ["node"],

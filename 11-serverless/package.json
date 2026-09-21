@@ -8,7 +8,8 @@
 	"scripts": {
 		"dev": "node --watch src/app.ts",
 		"build": "rimraf ./dist && tsc -p tsconfig.build.json",
-		"start": "pnpm build && node dist/app.js"
+		"start": "pnpm build && node dist/app.js",
+		"netlify:dev": "netlify dev"
 	},
 	"keywords": [],
 	"author": "",
@@ -24,5 +25,8 @@
 		"@types/node": "26.4.1",
 		"netlify-cli": "27.8.0",
 		"typescript": "6.0.3"
+	},
+	"dependencies": {
+		"@netlify/functions": "6.0.0"
 	}
 }
