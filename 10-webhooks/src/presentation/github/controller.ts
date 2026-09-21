@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { GithubService } from "../services/github.service.ts";
 import { GithubStarDTO } from "../../domain/dtos/github/github-star.dto.ts";
+import { GithubIssueDTO } from "../../domain/dtos/github/github-issue.dto.ts";
 
 export class GithubController {
 	private readonly githubService: GithubService;
@@ -28,23 +29,27 @@ export class GithubController {
 		let message: string = "";
 
 		switch (githubEvent) {
-			case "star":
-				/*
-				 el DTO va dentro del case porque cada evento tiene un payload distinto y todos 
-				 entran por la misma URL. Lo único que los distingue es el header x-github-event. 
-				 Crear el DTO antes del switch es elegir un validador sin saber todavía qué 
-				 llegó → un issue validado como star siempre da 400.
-				*/
-
+			/*
+			 el DTO va dentro del case porque cada evento tiene un payload distinto y todos 
+			 entran por la misma URL. Lo único que los distingue es el header x-github-event. 
+			 Crear el DTO antes del switch es elegir un validador sin saber todavía qué 
+			 llegó → un issue validado como star siempre da 400.
+			 */
+			case "star": {
 				const [error, githubStarDto] = GithubStarDTO.create(payload);
 				if (!githubStarDto) return resp.status(400).json({ error });
 
 				message = this.githubService.onStar(githubStarDto);
 				break;
+			}
 
-			case "issues":
+			case "issues": {
+				const [error, githubIssueDto] = GithubIssueDTO.create(payload);
+				if (!githubIssueDto) return resp.status(400).json({ error });
+
+				message = this.githubService.onIssue(githubIssueDto);
 				break;
-
+			}
 			default:
 				message = `Unknown event ${githubEvent}`;
 		}
