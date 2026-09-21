@@ -2,12 +2,15 @@ import type { Request, Response } from "express";
 import type { GithubService } from "../services/github.service.ts";
 import { GithubStarDTO } from "../../domain/dtos/github/github-star.dto.ts";
 import { GithubIssueDTO } from "../../domain/dtos/github/github-issue.dto.ts";
+import type { DiscordService } from "../services/discord.service.ts";
 
 export class GithubController {
 	private readonly githubService: GithubService;
+	private readonly discordService: DiscordService;
 
-	constructor(githubService: GithubService) {
+	constructor(githubService: GithubService, discordService: DiscordService) {
 		this.githubService = githubService;
+		this.discordService = discordService;
 	}
 
 	public webhookHandler = async (req: Request, resp: Response) => {
@@ -40,6 +43,7 @@ export class GithubController {
 				if (!githubStarDto) return resp.status(400).json({ error });
 
 				message = this.githubService.onStar(githubStarDto);
+
 				break;
 			}
 
@@ -48,6 +52,7 @@ export class GithubController {
 				if (!githubIssueDto) return resp.status(400).json({ error });
 
 				message = this.githubService.onIssue(githubIssueDto);
+
 				break;
 			}
 			default:
@@ -56,6 +61,13 @@ export class GithubController {
 
 		console.log({ message });
 
-		resp.status(201).send("accepted");
+		try {
+			await this.discordService.notify(message);
+			return resp.status(202).send("Message Accepted");
+		} catch (error) {
+			return resp.status(500).json({ error: "internal server error" });
+		}
+
+		// resp.status(201).send("accepted");
 	};
 }
