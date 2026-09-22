@@ -21,18 +21,51 @@
 		<ul id="message"></ul>
 
 		<script>
-			console.log("hello mthrfkr");
+			// console.log("hello mthrfkr");
 
 			const socket = new WebSocket("ws://localhost:3000");
+
+			const form = document.querySelector("form");
+			const input = document.querySelector("input");
+			const messagesElement = document.querySelector("#message");
+
+			function sendmessage(message) {
+				socket.send(message); // así se envia algo desde el cliente .send()
+			}
+
+			form.addEventListener("submit", (event) => {
+				event.preventDefault();
+
+				const mssg = input.value;
+				sendmessage(mssg);
+			});
+
+			// ver mensajes
+			function renderMessage(message) {
+				const li = document.createElement("li");
+				li.innerHTML = message;
+				messagesElement.prepend(li); // prepend y no apend para que salga el primero y no el último
+			}
+
 			socket.onopen = (event) => {
-				console.log(event);
+				// console.log(event);
 
 				console.log("connected!");
 			};
+
 			socket.onclose = (event) => {
 				console.log(event);
 
 				console.log("disconnected!");
+			};
+
+			socket.onmessage = (event) => {
+				// la data viene en el event.data
+				// console.log(event.data);
+
+				const payload = JSON.parse(event.data);
+				// console.log(payload);
+				renderMessage(payload.payload);
 			};
 		</script>
 	</body>
