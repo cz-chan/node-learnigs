@@ -8,42 +8,127 @@ export class TicketService {
 			number: 1,
 			createdAt: new Date(),
 			done: false,
-			doneAt: new Date(),
 		},
 		{
 			id: UUID.v4(),
 			number: 2,
 			createdAt: new Date(),
 			done: false,
-			doneAt: new Date(),
 		},
 		{
 			id: UUID.v4(),
 			number: 3,
 			createdAt: new Date(),
 			done: false,
-			doneAt: new Date(),
 		},
 		{
 			id: UUID.v4(),
 			number: 4,
 			createdAt: new Date(),
 			done: false,
-			doneAt: new Date(),
 		},
 		{
 			id: UUID.v4(),
 			number: 5,
 			createdAt: new Date(),
 			done: false,
-			doneAt: new Date(),
 		},
 		{
 			id: UUID.v4(),
 			number: 6,
 			createdAt: new Date(),
 			done: false,
-			doneAt: new Date(),
 		},
 	];
+	// porque lo he hecho manual, sino sería 0 y cuando se vayan creando, se va sumando
+	private _lastNumber = 6;
+	private readonly workingOnTickets: Ticket[] = [];
+
+	public get allTickets(): Ticket[] {
+		// devuelvo una copia del array para que no puedan hacer push/splice sobre el original
+		return [...this._tickets];
+	}
+
+	public get inProgressTickets(): Ticket[] {
+		// tickets que están siendo atendidos pero aún no han acabado
+		return this._tickets.filter(
+			(ticket) => ticket.handleAtDesk && ticket.done === false,
+		);
+	}
+
+	public get lastWIPTickets(): Ticket[] {
+		// solo quiero mostrar los primeros 4 tickets, es decir, los inmediatos que están siendo atendidos
+		return this.workingOnTickets
+			.filter((ticket) => ticket.done === false) // sin el filtro siempre muestra los mismos 4
+			.slice(0, 4);
+	}
+
+	public get lastTicketNumber() {
+		/**
+		 * esta forma es un lio porque es "el número del último elemento del array",
+		 * no "el último número emitido". Coinciden sólo porque nunca borras.
+		 * El día que elimines o filtres, repites número — y un ticket duplicado
+		 * en una cola de turnos es un lío real.
+		 * 
+		// return this._tickets.length > 0 ? this._tickets.at(-1)!.number : 0;
+		 */
+		return this._lastNumber;
+	}
+
+	public createTicket(): Ticket {
+		const ticket: Ticket = {
+			id: UUID.v4(),
+			number: ++this._lastNumber, // este ++ reescribe el campo y mantiene el último valor del campo
+			// number: this.nextTicketNumber + 1, // esto con _lastNumber siemrpe daría 7
+
+			createdAt: new Date(),
+			done: false,
+		};
+
+		this._tickets.push(ticket); // lo añado a la cola
+
+		// cunado se crea uno quiero notificar que se ha creado en la pantalla (ws)
+
+		return ticket;
+	}
+
+	// asigna el ticket a un escritorio
+	public drawTicket(desk: string): Ticket | null {
+		// buscas el primer (find devuelve el primero match) ticket que no tenga un desk asignado
+		const nextTicket = this._tickets.find((ticket) => !ticket.handleAtDesk);
+
+		if (!nextTicket) return null;
+
+		nextTicket.handleAtDesk = desk;
+		nextTicket.handleAt = new Date();
+
+		// añades el ticket que se empieza a trajar al workingOn
+		this.workingOnTickets.unshift(nextTicket); // unshift para colocarlo al inicio del arreglo
+		// sin un spread porque así ambas vistas vean el mismo estado y no hay una copia y después sincronizas
+
+		this.workingOnTickets.splice(10); // borra del índice 10 en adelante para no tener lista infinita
+
+		// notificar que está en el desk
+
+		return nextTicket;
+	}
+
+	public onFinishedTicket(id: string): Ticket | null {
+		const finishedTicket = this._tickets.find((ticket) => ticket.id === id);
+		if (!finishedTicket) return null;
+
+		finishedTicket.done = true;
+		finishedTicket.doneAt = new Date();
+		// innecesario porque ya con el find, y los .done y .doneAt sería suficiente
+		// this._tickets.map((ticket) => {
+		// 	if (ticket.id === id) {
+		// 		ticket.done = true;
+		// 		ticket.doneAt = new Date();
+		// 	}
+		//
+		// 	return ticket;
+		// });
+
+		return finishedTicket;
+	}
 }
