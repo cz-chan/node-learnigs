@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { TicketController } from "./controller.ts";
+import { TicketService } from "../services/ticket.service.ts";
 
 export class TicketRoutes {
 	static get routes(): Router {
 		const router = Router();
-		const ticketController = new TicketController();
+		const service = new TicketService();
+		const ticketController = new TicketController(service);
 
 		// rutas get para ver los tickets
 		router.get("/", ticketController.getTickets);
