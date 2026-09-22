@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0"
+		/>
+		<title>websocket status</title>
+	</head>
+	<body>
+		<span>no levantar esto con el protocolo <i>file://...</i></span>
+		<form>
+			<input
+				type="text"
+				placeholder="Enviar msg"
+			/>
+			<button>Send</button>
+		</form>
+
+		<ul id="message"></ul>
+
+		<script>
+			console.log("hello mthrfkr");
+
+			const socket = new WebSocket("ws://localhost:3000");
+			socket.onopen = (event) => {
+				console.log(event);
+
+				console.log("connected!");
+			};
+			socket.onclose = (event) => {
+				console.log(event);
+
+				console.log("disconnected!");
+			};
+		</script>
+	</body>
+</html>
