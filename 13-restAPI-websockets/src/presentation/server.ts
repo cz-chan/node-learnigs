@@ -4,19 +4,19 @@ import { regex } from "../config/regex.ts";
 
 interface Options {
 	port: number;
-	routes: Router;
+	// routes: Router;
 	publicPath?: string;
 }
 
 export class Server {
 	private readonly port: number;
 	private readonly publicPath: string;
-	private readonly routes: Router;
+	// private readonly routes: Router;
 
 	constructor(options: Options) {
 		this.port = options.port;
 		this.publicPath = options.publicPath = "public";
-		this.routes = options.routes;
+		// this.routes = options.routes;
 
 		// la configuración la hago nada más inicializar la clase, por eso está en el constructor
 		this.configure();
@@ -34,7 +34,7 @@ export class Server {
 		this.app.use(express.static(this.publicPath));
 
 		//* Routes
-		this.app.use(this.routes);
+		// this.app.use(this.routes); // comento porque inicializo antes el wss y aquí ya no es necesario
 
 		//* SPA /^\/(?!api).*/  <== Únicamente si no empieza con la palabra api
 		this.app.get(regex.exclude_api_startWith, (req, res) => {
@@ -44,6 +44,29 @@ export class Server {
 
 			return;
 		});
+	}
+
+	/**
+	 * necesito inicializar el wss ANTES de crear el routes para poder escuchar.
+	 * para ello necesito hacer este setRoutes aquí y no el 
+	 * this.app.use(this.routes)
+	 * 
+	 * Tenías esto en el app.ts, por lo que siempre el server 
+	 * tiene que ser inicializado antes porque el propio wss necesita
+	 * del server
+	 * 
+	 * const server = new Server({
+			port: envs.PORT,
+			publicPath: envs.PUBLIC_PATH,
+			routes: AppRoutes.routes,
+		});
+	 
+		const httpServer = createServer(server.app);
+		WssServive.initWss({ server: httpServer }); // el path por defecto es /ws
+	 */
+	public setRoutes(router: Router) {
+		// al hacer esto ya no hace falta como dependencia el routes
+		this.app.use(router);
 	}
 
 	public async start() {

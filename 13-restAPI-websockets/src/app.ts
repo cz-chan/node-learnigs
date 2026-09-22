@@ -12,11 +12,14 @@ function main() {
 	const server = new Server({
 		port: envs.PORT,
 		publicPath: envs.PUBLIC_PATH,
-		routes: AppRoutes.routes,
+		// routes: AppRoutes.routes,
 	});
 
 	const httpServer = createServer(server.app);
 	WssServive.initWss({ server: httpServer }); // el path por defecto es /ws
+
+	// creas el server después de inicializar el servidor wss
+	server.setRoutes(AppRoutes.routes);
 
 	// server.start(); // este es el server de express y no quiero levantar ese, el que quieres es el de ws
 	httpServer.listen(envs.PORT, () => {
