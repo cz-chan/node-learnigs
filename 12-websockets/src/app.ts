@@ -29,9 +29,19 @@ wss.on("connection", function connection(ws) {
 		// ws.send(JSON.stringify(payload));
 
 		// https://www.npmjs.com/package/ws#server-broadcast
+
+		//* a todos los clientes incluido uno mismo
+		// wss.clients.forEach(function each(client) {
+		// 	// esto lo que hace es enviar el mensaje del cliente a cada cliente que esté .OPEN
+		// 	if (client.readyState === WebSocket.OPEN) {
+		// 		client.send(payload, { binary: false });
+		// 	}
+		// });
+
+		//* a todos excepto al emisor
 		wss.clients.forEach(function each(client) {
 			// esto lo que hace es enviar el mensaje del cliente a cada cliente que esté .OPEN
-			if (client.readyState === WebSocket.OPEN) {
+			if (client !== ws && client.readyState === WebSocket.OPEN) {
 				client.send(payload, { binary: false });
 			}
 		});
