@@ -35,7 +35,8 @@ export class WssServive {
 		return WssServive._intance;
 	}
 
-	// inicializar el servidor donde l pasas las options uqe es lo que tiene el path y el server con los users y las formas de comunicarre con ellos
+	// inicializar el servidor donde l pasas las options uqe es lo que tiene el path
+	// y el server con los users y las formas de comunicarre con ellos
 	static initWss(options: Options) {
 		WssServive._intance = new WssServive(options);
 	}

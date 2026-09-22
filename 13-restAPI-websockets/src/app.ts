@@ -1,6 +1,8 @@
+import { createServer } from "node:http";
 import { envs } from "./config/envs.ts";
 import { AppRoutes } from "./presentation/routes.ts";
 import { Server } from "./presentation/server.ts";
+import { WssServive } from "./presentation/services/wss.service.ts";
 
 (async () => {
 	main();
@@ -13,5 +15,11 @@ function main() {
 		routes: AppRoutes.routes,
 	});
 
-	server.start();
+	const httpServer = createServer(server.app);
+	WssServive.initWss({ server: httpServer }); // el path por defecto es /ws
+
+	// server.start(); // este es el server de express y no quiero levantar ese, el que quieres es el de ws
+	httpServer.listen(envs.PORT, () => {
+		console.log(`server running in port: ${envs.PORT}`);
+	});
 }
