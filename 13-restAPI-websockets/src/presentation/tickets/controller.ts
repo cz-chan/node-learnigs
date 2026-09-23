@@ -47,7 +47,7 @@ export class TicketController {
 
 	// cuando está en un desk pero aún no está done === true
 	public ticketInProgress = (req: Request, resp: Response) => {
-		resp.json(this.ticketService.inProgressTickets);
+		resp.json(this.ticketService.pendingTickets);
 	};
 
 	// recoge cuando un ticket ha terminado -> done === true y doneAt !== undefined

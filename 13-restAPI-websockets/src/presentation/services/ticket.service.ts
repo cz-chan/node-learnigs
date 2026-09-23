@@ -56,19 +56,31 @@ export class TicketService {
 		return [...this._tickets];
 	}
 
-	public get inProgressTickets(): Ticket[] {
-		// tickets que están siendo atendidos pero aún no han acabado
+	public get pendingTickets(): Ticket[] {
+		// tickets que aún NO están siendo atendidos
 		return this._tickets.filter(
 			(ticket) => !ticket.handleAtDesk && ticket.done === false,
 			// no tienen un escritorio asignado Y están en done === false
 		);
 	}
 
+	// tickets que SÍ están siendo atendidos pero aún no han sido completados
 	public get lastWIPTickets(): Ticket[] {
-		// solo quiero mostrar los primeros 4 tickets, es decir, los inmediatos que están siendo atendidos
-		return this.workingOnTickets
-			.filter((ticket) => ticket.handleAtDesk && ticket.done === false) // sin el filtro siempre muestra los mismos 4
-			.slice(0, 4);
+		// solo quiero mostrar los 4 tickets que están siendo atendidos (imagina que solo hay 4 mesas)
+		return (
+			this.workingOnTickets
+				/**
+				 * quito el !done porque así muestra quién está siendo atendido
+				 * y además, los tickets que ya hayan sido atendido (hasta llega a 4)
+				 *
+				 * esto lo podríamos querer para poder ver si neustro turno se ha pasado
+				 * y tenemos que renovar turno
+				 */
+				.filter((ticket) => ticket.handleAtDesk)
+				// .filter((ticket) => ticket.handleAtDesk && ticket.done === false)
+				// sin el filtro siempre muestra los mismos 4
+				.slice(0, 4)
+		);
 	}
 
 	public get lastTicketNumber() {
@@ -145,11 +157,11 @@ export class TicketService {
 	}
 
 	// método para el wss para enviar a "public sendMessage" del wss.service.ts
-	// -> type ("on-ticket-count-changed") y payload (this.inProgressTickets.length)
+	// -> type ("on-ticket-count-changed") y payload (this.pendingTickets.length)
 	private onTicketNumberChanged() {
 		this.wssService.sendMessage(
 			"on-ticket-count-changed",
-			this.inProgressTickets.length,
+			this.pendingTickets.length,
 		);
 	}
 }
