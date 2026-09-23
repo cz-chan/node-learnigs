@@ -10,42 +10,42 @@ export class TicketService {
 	}
 
 	private readonly _tickets: Ticket[] = [
-		{
-			id: UUID.v4(),
-			number: 1,
-			createdAt: new Date(),
-			done: false,
-		},
-		{
-			id: UUID.v4(),
-			number: 2,
-			createdAt: new Date(),
-			done: false,
-		},
-		{
-			id: UUID.v4(),
-			number: 3,
-			createdAt: new Date(),
-			done: false,
-		},
-		{
-			id: UUID.v4(),
-			number: 4,
-			createdAt: new Date(),
-			done: false,
-		},
-		{
-			id: UUID.v4(),
-			number: 5,
-			createdAt: new Date(),
-			done: false,
-		},
-		{
-			id: UUID.v4(),
-			number: 6,
-			createdAt: new Date(),
-			done: false,
-		},
+		// {
+		// 	id: UUID.v4(),
+		// 	number: 1,
+		// 	createdAt: new Date(),
+		// 	done: false,
+		// },
+		// {
+		// 	id: UUID.v4(),
+		// 	number: 2,
+		// 	createdAt: new Date(),
+		// 	done: false,
+		// },
+		// {
+		// 	id: UUID.v4(),
+		// 	number: 3,
+		// 	createdAt: new Date(),
+		// 	done: false,
+		// },
+		// {
+		// 	id: UUID.v4(),
+		// 	number: 4,
+		// 	createdAt: new Date(),
+		// 	done: false,
+		// },
+		// {
+		// 	id: UUID.v4(),
+		// 	number: 5,
+		// 	createdAt: new Date(),
+		// 	done: false,
+		// },
+		// {
+		// 	id: UUID.v4(),
+		// 	number: 6,
+		// 	createdAt: new Date(),
+		// 	done: false,
+		// },
 	];
 	// porque lo he hecho manual, sino sería 0 y cuando se vayan creando, se va sumando
 	private _lastNumber = this._tickets.length;
@@ -58,7 +58,10 @@ export class TicketService {
 
 	public get inProgressTickets(): Ticket[] {
 		// tickets que están siendo atendidos pero aún no han acabado
-		return this._tickets.filter((ticket) => ticket.done === false);
+		return this._tickets.filter(
+			(ticket) => !ticket.handleAtDesk && ticket.done === false,
+			// no tienen un escritorio asignado Y están en done === false
+		);
 	}
 
 	public get lastWIPTickets(): Ticket[] {
@@ -111,6 +114,9 @@ export class TicketService {
 		// añades el ticket que se empieza a trajar al workingOn
 		this.workingOnTickets.unshift(nextTicket); // unshift para colocarlo al inicio del arreglo
 		// sin un spread porque así ambas vistas vean el mismo estado y no hay una copia y después sincronizas
+
+		// necesito llamar a esta función para poder hacer que cambie el contador de tickets
+		this.onTicketNumberChanged();
 
 		this.workingOnTickets.splice(10); // borra del índice 10 en adelante para no tener lista infinita
 
