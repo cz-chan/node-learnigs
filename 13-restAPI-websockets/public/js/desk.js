@@ -9,6 +9,8 @@ const ALERT_CLASS = '.alert'
 const PROCEED_NEXT_TICKET = "#btn-draw"
 const COMPLETE_TICKET = "#btn-done"
 const LABEL_MESSAGES = '.messages'
+const READY_TO_WORK = '.ready'
+const BUSY = '.busy'
 
 const lblPending = document.querySelector( TICKETS_PENDING_ID )
 const deskHeader = document.querySelector( DESK_HEADING_ID )
@@ -16,8 +18,27 @@ const noMoreAlet = document.querySelector( ALERT_CLASS )
 const btnDraw = document.querySelector( PROCEED_NEXT_TICKET )
 const btnDone = document.querySelector( COMPLETE_TICKET )
 const lblCurrentTicket = document.querySelector( LABEL_MESSAGES )
+const readyToWorkLabel = document.querySelector( READY_TO_WORK )
+const busyToWorkLabel = document.querySelector( BUSY )
 
 let workingTicket = null;
+let pendingCount = 0;
+
+function render () {
+  // botones
+  btnDraw.disabled = pendingCount === 0
+  btnDone.disabled = workingTicket === null
+
+  // cola
+  lblPending.innerHTML = pendingCount
+  noMoreAlet.classList.toggle( 'd-none', pendingCount !== 0 )
+  lblPending.classList.toggle( 'd-none', pendingCount === 0 )
+
+  // cabecera "atendiendo / no disponible"
+  readyToWorkLabel.classList.toggle( 'd-none', workingTicket === null )
+  busyToWorkLabel.classList.toggle( 'd-none', workingTicket !== null )
+  lblCurrentTicket.innerHTML = workingTicket ? workingTicket.number : '....'
+}
 
 // parámetros para encontrar el escritorio
 const searchParams = new URLSearchParams( window.location.search )
@@ -40,21 +61,9 @@ async function loadInitialCount () {
   }
 
 }
-
-async function checkTicketCount ( currentCount = 0 ) {
-
-  if ( currentCount === 0 ) {
-
-    noMoreAlet.classList.remove( 'd-none' )
-    lblPending.classList.add( 'd-none' )
-  } else {
-    noMoreAlet.classList.add( 'd-none' )
-    lblPending.classList.remove( 'd-none' )
-
-  }
-
-
-  lblPending.innerHTML = currentCount;
+function checkTicketCount ( currentCount = 0 ) {
+  pendingCount = currentCount
+  render()
 }
 
 /**
@@ -64,19 +73,53 @@ async function checkTicketCount ( currentCount = 0 ) {
  */
 
 async function getTicket ( desk ) {
-  const tickets = await fetch( `/api/ticket/draw/${ desk }` )
-  console.log( { tickets } );
+  try {
+    await finishedTicket()
 
-  const ticket = await tickets.json()
-  console.log( 'ticket', ticket );
+    const resp = await fetch( `/api/ticket/draw/${ desk }` )
 
-  if ( ticket.ok === 'fasle' ) {
-    lblCurrentTicket.innerHTML = 'there are not tickets'
-    return
+    if ( !resp.ok ) {
+      workingTicket = null
+      render()
+      return
+    }
+
+    workingTicket = await resp.json()
+    render()
+
+  } catch ( error ) {
+    console.error( 'error to getting tickets', error );
+
+  }
+}
+
+async function finishedTicket () {
+  if ( !workingTicket ) return; // si no hay un ticket en le que trabajar, no hay que hacer nada
+
+  try {
+    // es una petición PUT por lo qeu hay que pasarle el method
+    const data = await fetch( `/api/ticket/done/${ workingTicket.id }`, {
+      method: 'PUT'
+    } )
+
+    const { ticket, status, message } = await data.json()
+    // console.log( ticket, status, message );
+
+
+
+    if ( status === 'ok' ) {
+      workingTicket = null
+      render()
+    }
+
+
+    console.log( 'click' );
+
+  } catch ( error ) {
+    console.error( 'error closing ticket', error )
   }
 
-  workingTicket = ticket;
-  lblCurrentTicket.innerHTML = ticket.number
+
 }
 
 function connectToWSs () {
@@ -123,6 +166,7 @@ btnDraw.addEventListener( 'click', () => {
   getTicket( deskNumber );
   // checkTicketCount()
 } )
+btnDone.addEventListener( 'click', finishedTicket )
 
 // init
 connectToWSs();
