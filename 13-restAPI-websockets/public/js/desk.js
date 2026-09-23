@@ -74,6 +74,8 @@ function checkTicketCount ( currentCount = 0 ) {
 
 async function getTicket ( desk ) {
   try {
+    // esto mata los tickets en el background. hace que pasen de done false a true
+    // si silo tienes una mesa, cuando coges al siguiente, ya has acabado con el que tenías
     await finishedTicket()
 
     const resp = await fetch( `/api/ticket/draw/${ desk }` )
