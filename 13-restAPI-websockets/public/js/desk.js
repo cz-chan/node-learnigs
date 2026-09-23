@@ -4,19 +4,50 @@
  */
 
 const TICKETS_PENDING_ID = '#lbl-pending'
+const DESK_HEADING_ID = '#desk-heading'
+const ALERT_CLASS = '.alert'
 
 const lblPending = document.querySelector( TICKETS_PENDING_ID )
+const deskHeader = document.querySelector( DESK_HEADING_ID )
+const noMoreAlet = document.querySelector( ALERT_CLASS )
+
+// parámetros para encontrar el escritorio
+const searchParams = new URLSearchParams( window.location.search )
+if ( !searchParams.has( 'escritorio' ) ) {
+  window.location = 'index.html'
+  throw new Error( 'Desk is required' )
+}
+
+const deskNumber = searchParams.get( 'escritorio' )
+deskHeader.innerHTML = deskNumber
 
 async function loadInitialCount () {
   try {
     const ticketsPending = await fetch( '/api/ticket/pending' )
     const pendings = await ticketsPending.json()
 
-    lblPending.innerHTML = pendings.length || 0
+    // lblPending.innerHTML = pendings.length || 0
+    checkTicketCount( pendings.length )
   } catch ( error ) {
     console.error( 'pending tickets not found', error )
   }
 
+}
+
+async function checkTicketCount ( currentCount = 0 ) {
+
+  if ( currentCount === 0 ) {
+
+    noMoreAlet.classList.remove( 'd-none' )
+    lblPending.classList.add( 'd-none' )
+  } else {
+    noMoreAlet.classList.add( 'd-none' )
+    lblPending.classList.remove( 'd-none' )
+
+  }
+
+
+  lblPending.innerHTML = currentCount;
 }
 
 function connectToWSs () {
@@ -35,7 +66,8 @@ function connectToWSs () {
     // este es el tipo de dato que quiero y que le he puesto
     if ( type !== 'on-ticket-count-changed' ) return;
 
-    lblPending.innerHTML = payload
+    // lblPending.innerHTML = payload
+    checkTicketCount( payload )
   }
 
   socket.onclose = ( event ) => {
