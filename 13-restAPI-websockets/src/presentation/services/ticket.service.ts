@@ -51,15 +51,13 @@ export class TicketService {
 
 	public get inProgressTickets(): Ticket[] {
 		// tickets que están siendo atendidos pero aún no han acabado
-		return this._tickets.filter(
-			(ticket) => ticket.handleAtDesk && ticket.done === false,
-		);
+		return this._tickets.filter((ticket) => ticket.done === false);
 	}
 
 	public get lastWIPTickets(): Ticket[] {
 		// solo quiero mostrar los primeros 4 tickets, es decir, los inmediatos que están siendo atendidos
 		return this.workingOnTickets
-			.filter((ticket) => ticket.done === false) // sin el filtro siempre muestra los mismos 4
+			.filter((ticket) => ticket.handleAtDesk && ticket.done === false) // sin el filtro siempre muestra los mismos 4
 			.slice(0, 4);
 	}
 
