@@ -6,10 +6,18 @@
 const TICKETS_PENDING_ID = '#lbl-pending'
 const DESK_HEADING_ID = '#desk-heading'
 const ALERT_CLASS = '.alert'
+const PROCEED_NEXT_TICKET = "#btn-draw"
+const COMPLETE_TICKET = "#btn-done"
+const LABEL_MESSAGES = '.messages'
 
 const lblPending = document.querySelector( TICKETS_PENDING_ID )
 const deskHeader = document.querySelector( DESK_HEADING_ID )
 const noMoreAlet = document.querySelector( ALERT_CLASS )
+const btnDraw = document.querySelector( PROCEED_NEXT_TICKET )
+const btnDone = document.querySelector( COMPLETE_TICKET )
+const lblCurrentTicket = document.querySelector( LABEL_MESSAGES )
+
+let workingTicket = null;
 
 // parámetros para encontrar el escritorio
 const searchParams = new URLSearchParams( window.location.search )
@@ -17,7 +25,6 @@ if ( !searchParams.has( 'escritorio' ) ) {
   window.location = 'index.html'
   throw new Error( 'Desk is required' )
 }
-
 const deskNumber = searchParams.get( 'escritorio' )
 deskHeader.innerHTML = deskNumber
 
@@ -48,6 +55,28 @@ async function checkTicketCount ( currentCount = 0 ) {
 
 
   lblPending.innerHTML = currentCount;
+}
+
+/**
+ * es recomendable no hacer las funciones dentro de los listeners
+ * sino abtraerlas para poder reutilizarlas y llamarlas una vez
+ * creadas en el listener de cualquier elemento
+ */
+
+async function getTicket ( desk ) {
+  const tickets = await fetch( `/api/ticket/draw/${ desk }` )
+  console.log( { tickets } );
+
+  const ticket = await tickets.json()
+  console.log( 'ticket', ticket );
+
+  if ( ticket.ok === 'fasle' ) {
+    lblCurrentTicket.innerHTML = 'there are not tickets'
+    return
+  }
+
+  workingTicket = ticket;
+  lblCurrentTicket.innerHTML = ticket.number
 }
 
 function connectToWSs () {
@@ -86,6 +115,14 @@ function connectToWSs () {
   }
 
 }
+
+// listeners
+btnDraw.addEventListener( 'click', () => {
+  // addEventListener necesita una referencia a una función para guardarla y llamarla luego, 
+  // en cada click. Escribiendo getTicket(deskNumber) la ejecutas ya, ahí mismo, y le pasas lo que devuelve
+  getTicket( deskNumber );
+  // checkTicketCount()
+} )
 
 // init
 connectToWSs();
