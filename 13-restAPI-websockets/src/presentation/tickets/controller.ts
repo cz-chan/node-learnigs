@@ -63,6 +63,6 @@ export class TicketController {
 			return;
 		}
 
-		resp.json({ message: "ticket done", ticket });
+		resp.json({ message: "ticket done", status: "ok", ticket });
 	};
 }
