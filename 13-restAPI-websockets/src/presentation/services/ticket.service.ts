@@ -48,7 +48,7 @@ export class TicketService {
 		},
 	];
 	// porque lo he hecho manual, sino sería 0 y cuando se vayan creando, se va sumando
-	private _lastNumber = 6;
+	private _lastNumber = this._tickets.length;
 	private readonly workingOnTickets: Ticket[] = [];
 
 	public get allTickets(): Ticket[] {
