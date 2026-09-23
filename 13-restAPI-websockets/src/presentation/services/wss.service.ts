@@ -10,7 +10,7 @@ interface Options {
 	path?: string; // ws://...
 }
 
-export class WssServive {
+export class WssService {
 	// este wss es lo que tiene los clientes y formas de mandar mensajes
 	private wss: WebSocketServer;
 
@@ -24,21 +24,32 @@ export class WssServive {
 
 	// esta propiedad la necesitas para mantener la "instancia" inicializada
 
-	private static _intance: WssServive;
+	private static _instance: WssService;
 
 	// con esto obtinees la intancia de tu servidor. si está o no "on air"
-	static get intance(): WssServive {
-		if (!WssServive._intance) {
+	static get instance(): WssService {
+		if (!WssService._instance) {
 			throw "WssService is not initialized";
 		}
 
-		return WssServive._intance;
+		return WssService._instance;
 	}
 
 	// inicializar el servidor donde l pasas las options uqe es lo que tiene el path
 	// y el server con los users y las formas de comunicarre con ellos
 	static initWss(options: Options) {
-		WssServive._intance = new WssServive(options);
+		WssService._instance = new WssService(options);
+	}
+
+	// método para enviar el mensaje entre servidor y cliente con ws cuando esté abierto
+	public sendMessage(type: string, payload: Object) {
+		this.wss.clients.forEach((client) => {
+			if (client.readyState === WebSocket.OPEN) {
+				// si el cliente está open, cualquiera, le envío el mensaje que quiero enviarle
+				client.send(JSON.stringify({ type, payload }));
+				// el payload es lo que lleva el número de tickets
+			}
+		});
 	}
 
 	// para inicializar el server
