@@ -62,7 +62,7 @@ export class Server {
 		});
 	 
 		const httpServer = createServer(server.app);
-		WssServive.initWss({ server: httpServer }); // el path por defecto es /ws
+		WssService.initWss({ server: httpServer }); // el path por defecto es /ws
 	 */
 	public setRoutes(router: Router) {
 		// al hacer esto ya no hace falta como dependencia el routes
