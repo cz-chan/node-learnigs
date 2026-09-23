@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { envs } from "./config/envs.ts";
 import { AppRoutes } from "./presentation/routes.ts";
 import { Server } from "./presentation/server.ts";
-import { WssServive } from "./presentation/services/wss.service.ts";
+import { WssService } from "./presentation/services/wss.service.ts";
 
 (async () => {
 	main();
@@ -16,7 +16,7 @@ function main() {
 	});
 
 	const httpServer = createServer(server.app);
-	WssServive.initWss({ server: httpServer }); // el path por defecto es /ws
+	WssService.initWss({ server: httpServer }); // el path por defecto es /ws
 
 	// creas el server después de inicializar el servidor wss
 	server.setRoutes(AppRoutes.routes);
