@@ -22,7 +22,7 @@ export class TicketRoutes {
 		router.put("/done/:ticketId", ticketController.ticketDone);
 
 		// obtener los tickets 'in progress'
-		router.get("/in-progress", ticketController.ticketInProgress);
+		router.get("/in-progress", ticketController.wipTickets);
 
 		return router;
 	}
