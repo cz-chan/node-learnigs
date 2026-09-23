@@ -1,11 +1,17 @@
 import { Router } from "express";
 import { TicketController } from "./controller.ts";
 import { TicketService } from "../services/ticket.service.ts";
+import { WssService } from "../services/wss.service.ts";
 
 export class TicketRoutes {
 	static get routes(): Router {
 		const router = Router();
-		const service = new TicketService();
+
+		// recupero la instancia ya inicializada del WSS para inyectarla en el service
+		// este .instance SOLO lee si está el servidor inicializado
+		const newWssInstance = WssService.instance;
+
+		const service = new TicketService(newWssInstance);
 		const ticketController = new TicketController(service);
 
 		// rutas get para ver los tickets
