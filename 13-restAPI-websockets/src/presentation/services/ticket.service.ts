@@ -1,7 +1,14 @@
 import { UUID } from "../../config/uuid/uuid.adapter.ts";
 import type { Ticket } from "../../domain/interfaces/ticket.interface.ts";
+import { WssService } from "./wss.service.ts";
 
 export class TicketService {
+	private readonly wssService: WssService;
+
+	constructor(wssService: WssService) {
+		this.wssService = wssService;
+	}
+
 	private readonly _tickets: Ticket[] = [
 		{
 			id: UUID.v4(),
@@ -86,6 +93,7 @@ export class TicketService {
 		this._tickets.push(ticket); // lo añado a la cola
 
 		// cunado se crea uno quiero notificar que se ha creado en la pantalla (ws)
+		this.onTicketNumberChanged();
 
 		return ticket;
 	}
@@ -128,5 +136,14 @@ export class TicketService {
 		// });
 
 		return finishedTicket;
+	}
+
+	// método para el wss para enviar a "public sendMessage" del wss.service.ts
+	// -> type ("on-ticket-count-changed") y payload (this.inProgressTickets.length)
+	private onTicketNumberChanged() {
+		this.wssService.sendMessage(
+			"on-ticket-count-changed",
+			this.inProgressTickets.length,
+		);
 	}
 }
