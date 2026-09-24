@@ -23,7 +23,7 @@ async function getWorkingTickets () {
     const tickets = await fetch( '/api/ticket/in-progress/' )
     const ticket = await tickets.json()
 
-    console.log( 'tickets', ticket );
+    // console.log( 'tickets', ticket );
     renderTickets( ticket )
 
   } catch ( error ) {
@@ -33,6 +33,38 @@ async function getWorkingTickets () {
 }
 
 
+// conexion con ws
+function connectToWSs () {
+  // creas la conexión
+  const socket = new WebSocket( 'ws://localhost:3000/ws' )
+
+  socket.onmessage = ( event ) => {
+    // console.log( 'evento ws', event.data ); // viene en formato string -> JSON.parse
+
+    // aquí podemos hacer un switch si estás escuchando distintos ws
+    const { type, payload } = JSON.parse( event.data )
+    if ( type !== 'on-wip-changed' ) return // solo quieres escuchar ese evento aquí
+
+    renderTickets( payload )
+
+  }
+
+  socket.onclose = ( event ) => {
+
+    setTimeout( () => {
+      console.log( 'retrying to connect to ws' );
+
+      connectToWSs();
+    }, 2000 )
+  }
+
+  socket.onopen = ( event ) => {
+    console.log( 'ws connected' );
+
+  }
+}
+
 
 // init
 getWorkingTickets()
+connectToWSs()

@@ -133,6 +133,7 @@ export class TicketService {
 		this.workingOnTickets.splice(10); // borra del índice 10 en adelante para no tener lista infinita
 
 		// notificar que está en el desk
+		this.onWIPChanged();
 
 		return nextTicket;
 	}
@@ -163,5 +164,10 @@ export class TicketService {
 			"on-ticket-count-changed",
 			this.pendingTickets.length,
 		);
+	}
+
+	// evento de ws para escuchar en la pantalla public.html
+	private onWIPChanged() {
+		this.wssService.sendMessage("on-wip-changed", this.workingOnTickets);
 	}
 }
