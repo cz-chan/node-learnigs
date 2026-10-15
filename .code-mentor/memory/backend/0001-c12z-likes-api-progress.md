@@ -1,0 +1,104 @@
+---
+status: in-progress
+topic: API de likes para c12z (Astro + Vercel + Neon)
+concepts:
+  [
+    astro-endpoints,
+    serverless,
+    neon,
+    postgres,
+    sql,
+    cookies,
+    httponly,
+    uuid,
+    idempotencia,
+    unicode-nfc,
+    fetch,
+    debounce,
+    optimistic-update,
+  ]
+level: mid (node/ts) · junior (sql)
+mode: guided-feature
+updated: 2026-10-15
+---
+
+## Agreement
+
+Objetivo: la API de likes de `own-14-create-heart-for-c12z/docs.md` funcionando en own-14 y luego pasarla a c12z. Lo que aprendo: conectar un sitio estático con endpoints, db y cookie.
+Tú: mapa colección→sección + buildPath(), Set de paths válidos, Neon (tabla + queries), astro:env, los 5 endpoints (validación, cookie, SQL, status codes), lógica del `<script>` de LikeButton (estado, fetch, debounce, pagehide/keepalive) y fetch de LikeCount.
+Yo: colecciones .md de prueba, `likes.http`, Heart, HTML/CSS/aria/feedback de LikeButton y LikeCount (con helpers tipo `render(state)`), apoyo de sintaxis/API.
+Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recargar.
+
+    [LikeButton] ─PUT/DELETE/GET─▶ [api/likes/[...path].ts] ─SQL─▶ [Neon: likes]
+    [LikeCount]  ─GET ?paths/?section▶ [api/likes/index.ts]  ─SQL─▶      TÚ
+     UI: yo · lógica fetch: TÚ        TÚ  ├─ validar path ◀── Set paths válidos ◀── mapa + buildPath (TÚ)
+                                           └─ cookie visitor (uuid)                                 (TÚ)
+    [colecciones .md de prueba] yo
+
+## Plan
+
+- [x] 0. Setup: colecciones de prueba + `likes.http` (yo)
+- [x] 1. Mapa colección→sección + `buildPath()` con NFC
+- [x] 2. Neon: tabla `likes` + queries a mano (ON CONFLICT, count, GROUP BY, prefijo, EXPLAIN)
+- [ ] 3. `DATABASE_URL` en astro:env + conexión `@neondatabase/serverless` ← actual
+- [ ] 4. Set de paths válidos + secciones válidas (decidir antes: ¿`wip` acepta likes?)
+- [ ] 5. `GET /api/likes/:path`
+- [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses)
+- [ ] 7. `GET ?paths=` + `?section=`
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount
+- [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
+
+## Current step
+
+Paso 3: declarar la URL de la db en el schema de `astro:env` (`astro.config.mjs`), decidir cómo elegir entre `DATABASE_URL` y `DATABASE_DEV_URL`, y crear el cliente `neon()` en un módulo del servidor. Done check: un endpoint que haga `SELECT count(*) FROM likes` contra `dev`. Pendiente: añadir `DATABASE_DEV_URL=` a `.env.template`.
+
+## Log
+
+### 0. Setup — 2026-10-15
+
+- Did (yo): `src/content.config.ts` con 6 colecciones de prueba (incluye `notes/aprendizajes-sobre-el-sueño`, `the-mom-test` en books y notes, un libro en `wip`), `src/config/collection-keys.ts`, `likes.http`.
+- Stuck on: nothing.
+- Lesson: el `id` de cada entrada es el nombre del archivo; con él y el mapa se construye el path.
+
+### 1. Mapa colección→sección + ContentRoute — 2026-10-15
+
+- Did: `COLLECTION_SECTIONS` con `satisfies Record<CollectionKey, string>` y la clase `ContentRoute` (`getPath`/`getLink`) con NFC, en `src/config/collection-keys.ts`.
+- Stuck on: creó `CollectionKey = []` como valor, confundiendo el tipo existente con el mapa nuevo; y creía que NFC convertía `%C3%B1` en `ñ`.
+- Solved by: se explicó tipo vs objeto con el ejemplo `designLaws → behavior/diseño`; probó `"dise%C3%B1o".normalize("NFC")` y vio que no cambia.
+- Lesson: hay dos problemas distintos con la ñ en una URL. La codificación de URL (`%C3%B1`) se deshace con `decodeURIComponent`. Las dos formas Unicode de la misma letra (ñ compuesta o n + tilde combinable) se igualan con `normalize("NFC")`. Lo que llega del navegador necesita las dos cosas y en ese orden: primero decodificar, luego normalizar. Lo que sale de un archivo (el `id`) solo necesita NFC. Pista para la próxima: si ves `%` en un string, todavía no está decodificado.
+
+### 2. Neon: tabla likes + queries — 2026-10-15
+
+- Did: rama `dev` en Neon (sin auto-deletion), `src/db/schema.sql` (PK `(path, visitor_id)`), `src/db/queries.sql` con INSERT ON CONFLICT RETURNING (multi-fila), count, EXISTS, DELETE, GROUP BY + IN, LIKE de prefijo, EXPLAIN. Probado el error de uuid `'hola'`.
+- Stuck on: guardó los paths con dominio (`https://c12z.io/...`); confundió `?paths=` con "likes de un visitor"; varias veces ejecutó solo parte de las queries o en otra rama.
+- Solved by: traza de cómo el endpoint consulta con `biblioteca/the-mom-test` y Postgres no encuentra el string con dominio; borró las filas malas con DELETE + LIKE.
+- Lesson: la db compara strings exactos: el path que se guarda y el que busca el endpoint tienen que salir de la misma función (`ContentRoute.getPath`), o el like existe pero el count da 0 sin ningún error. `?paths=` y `?section=` no miran el visitor: son totales para todos; solo `EXISTS` (liked) usa la cookie. `EXPLAIN` con `enable_seqscan = off` (en el mismo Run) muestra si una query puede usar el índice: con collation `C.UTF-8`, `LIKE 'biblioteca/%'` se convierte en el rango `>= 'biblioteca/' AND < 'biblioteca0'` y usa `likes_pkey`. Un uuid inválido hace que Postgres lance error: validar la cookie antes de consultar (paso 6).
+
+## Where it lives in the repo
+
+- `own-14-create-heart-for-c12z/docs.md` (design doc)
+- `own-14-create-heart-for-c12z/src/content.config.ts`, `src/content/**`, `src/config/`
+- `own-14-create-heart-for-c12z/likes.http`
+- `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
+
+## Course references (revisar antes de pedir ayuda)
+
+- Paso 3: `11-serverless/netlify/functions/variables/index.ts`, `08.2-RESTFull-postgres/src/config/envs.ts`
+- Pasos 5–7 validación: `08.2-RESTFull-postgres/src/domain/dtos/todos/create-todo.dto.ts`, `09.1-middleware-pagination/src/domain/dtos/shared/pagination.dto.ts`
+- Pasos 5–7 errores→status: `08.2-RESTFull-postgres/src/domain/errors/custom.error.ts`, `src/presentation/middlewares/error.middleware.ts`
+- Paso 6 uuid: `13-restAPI-websockets/src/config/uuid/uuid.adapter.ts`, `src/config/validators/uuid/uuid.validator.ts`
+- Paso 8a: `13-restAPI-websockets/public/`, `12.1-frontend`
+
+## Assets
+
+- MDN — String.prototype.normalize(): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize (oficial)
+- TypeScript 4.9 — operador satisfies: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html (oficial)
+- Postgres — INSERT (ON CONFLICT, RETURNING, multirow VALUES): https://www.postgresql.org/docs/current/sql-insert.html (oficial)
+- Postgres — Using EXPLAIN: https://www.postgresql.org/docs/current/using-explain.html (oficial)
+- Postgres — Index types (LIKE y collation): https://www.postgresql.org/docs/current/indexes-types.html (oficial)
+- Postgres — Identifiers and Key Words (mayúsculas): https://www.postgresql.org/docs/current/sql-syntax-lexical.html (oficial)
+- Postgres — Data types: https://www.postgresql.org/docs/current/datatype.html (oficial)
+- Postgres — enable_seqscan: https://www.postgresql.org/docs/current/runtime-config-query.html (oficial)
+- Neon — Branching: https://neon.com/docs/introduction/branching (oficial)
+- Neon — Manage branches: https://neon.com/docs/manage/branches (oficial)
+- Neon — SQL Editor: https://neon.com/docs/get-started/query-with-neon-sql-editor (oficial)
