@@ -42,3 +42,6 @@ postgres-test/
 
 # Local Netlify folder
 .netlify
+
+# astro
+.astro/
