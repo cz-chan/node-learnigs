@@ -1,0 +1,73 @@
+# pruebas manuales de la api de likes (extensión REST Client de vscode, o copia como curl).
+# las peticiones con cookie: sustituye @visitor por el uuid que devuelva el primer PUT (Set-Cookie).
+# en local la cookie lleva `Secure`; el navegador la acepta en localhost, pero aquí la pegas a mano.
+
+@host = http://localhost:4321
+@visitor = 00000000-0000-4000-8000-000000000000
+
+### 1. GET de un contenido sin cookie → 200 { count, liked: false }
+GET {{host}}/api/likes/biblioteca/the-mom-test
+
+### 1b. GET con cookie → 200 { count, liked }
+GET {{host}}/api/likes/biblioteca/the-mom-test
+Cookie: visitor={{visitor}}
+
+### 1c. path con ñ codificada → 200 (mismo contenido que notas/aprendizajes-sobre-el-sueño)
+GET {{host}}/api/likes/notas/aprendizajes-sobre-el-sue%C3%B1o
+
+### 1d. sección con ñ → 200
+GET {{host}}/api/likes/behavior/dise%C3%B1o/ley-de-hick
+
+### 1e. path inexistente → 404
+GET {{host}}/api/likes/biblioteca/no-existe
+
+### 1f. path con caracteres inválidos → 400
+GET {{host}}/api/likes/biblioteca/%3Cscript%3E
+
+### 1g. cookie que no es un uuid → 200 liked: false (no 500)
+GET {{host}}/api/likes/biblioteca/the-mom-test
+Cookie: visitor=hola
+
+### 4. PUT sin cookie → 201 + Set-Cookie visitor=<uuid>
+PUT {{host}}/api/likes/biblioteca/the-mom-test
+
+### 4b. PUT repetido con cookie → 200, count no sube (idempotente)
+PUT {{host}}/api/likes/biblioteca/the-mom-test
+Cookie: visitor={{visitor}}
+
+### 4c. mismo slug en otra sección → like independiente
+PUT {{host}}/api/likes/notas/the-mom-test
+Cookie: visitor={{visitor}}
+
+### 4d. PUT a path inexistente → 404
+PUT {{host}}/api/likes/biblioteca/no-existe
+Cookie: visitor={{visitor}}
+
+### 5. DELETE con cookie → 200 { count, liked: false }, sin Set-Cookie
+DELETE {{host}}/api/likes/biblioteca/the-mom-test
+Cookie: visitor={{visitor}}
+
+### 5b. DELETE repetido → 200 (idempotente)
+DELETE {{host}}/api/likes/biblioteca/the-mom-test
+Cookie: visitor={{visitor}}
+
+### 5c. DELETE sin cookie → 200 liked: false
+DELETE {{host}}/api/likes/biblioteca/the-mom-test
+
+### 2. totales de varios paths → 200, los que no tienen likes con 0
+GET {{host}}/api/likes?paths=biblioteca/the-mom-test,notas/the-mom-test,biblioteca/the-cold-start-problem
+
+### 2b. sin paths → 400
+GET {{host}}/api/likes?paths=
+
+### 3. totales de una sección → 200, solo los que tienen likes
+GET {{host}}/api/likes?section=biblioteca
+
+### 3b. sección con ñ → 200
+GET {{host}}/api/likes?section=behavior/dise%C3%B1o
+
+### 3c. sección inválida → 400
+GET {{host}}/api/likes?section=behavior
+
+### 3d. prefijo que no es sección → 400
+GET {{host}}/api/likes?section=notas-rapidas
