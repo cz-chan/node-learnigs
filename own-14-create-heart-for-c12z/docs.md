@@ -158,7 +158,7 @@ se admiten como máximo 50 paths por petición (la home muestra como mucho 28), 
 ```
 
 - cada clave es un path pedido y su valor, el total de likes.
-- los contenidos sin likes aparecen con `0`. la consulta a la db no los devuelve (no tienen filas que agrupar), así que el endpoint los rellena.
+- los contenidos sin likes aparecen con `0`. la consulta a la db no los devuelve (no tienen filas que agrupar), así que la datasource los rellena con los paths pedidos: el contrato promete un número por cada path.
 - un path que no existe también devuelve `0`: no se comprueba si existe porque este endpoint solo lee, y un path inventado no tiene filas. a diferencia del PUT, no hay nada que proteger.
 
 **errores**

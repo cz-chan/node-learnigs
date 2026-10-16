@@ -41,17 +41,35 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 1. Mapa colección→sección + `buildPath()` con NFC
 - [x] 2. Neon: tabla `likes` + queries a mano (ON CONFLICT, count, GROUP BY, prefijo, EXPLAIN)
 - [x] 3. `DATABASE_URL` en astro:env + conexión `@neondatabase/serverless`
-- [ ] 3b. Adapter de likes: contrato (abstract class) + implementación Neon con zod ← actual
+- [ ] 3b. Adapter de likes: DTOs de entrada (los 3) + contrato (abstract class) + implementación Neon con zod ← actual
 - [ ] 4. Set de paths válidos + secciones válidas (decidir antes: ¿`wip` acepta likes?)
 - [ ] 5. `GET /api/likes/:path`
 - [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses)
-- [ ] 7. `GET ?paths=` + `?section=`
+- [ ] 7. `GET ?paths=` + `?section=` (los DTOs ya se hacen en 3b)
 - [ ] 8a. Tú: lógica de LikeButton + LikeCount
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 
 ## Current step
 
-Paso 3b: adapter de likes. Contrato `LikesDatasource` (abstract class, sin tipos de Neon) + `NeonLikesDatasource` (única que importa `lib/db.ts`, cada query con zod) + instancia exportada. Los endpoints solo usan el contrato. Done check: `health.ts` usa el adapter y sigue devolviendo `{"count":N}`.
+Paso 3b (en curso).
+
+Por qué los 3 DTOs se hacen ahora y no en sus endpoints (5–7): el contrato `LikesDatasource` recibe DTOs en sus firmas (`getStatus(dto: ContentLikeDTO)`, `countByPaths(dto: LikesByPathsDTO)`, `countBySection(dto: LikesBySectionDTO)`), para que la datasource no pueda recibir nunca datos sin validar (un string suelto no compila). Si los DTOs no existen, el contrato no compila; por eso van antes que el contrato.
+
+Nombres decididos (por la pregunta que hace cada petición): `ContentLikeDTO` (antes LikeTargetDTO; GET/PUT/DELETE `:path` + cookie), `LikesByPathsDTO` (`?paths=`), `LikesBySectionDTO` (`?section=`). Archivos: `content-like.dto.ts`, `likes-by-paths.dto.ts`, `likes-by-section.dto.ts`.
+
+Hecho: estructura por feature `src/likes/{domain/{dtos/shared},infrastructure}`, `REGEX.contentPath` en `src/config/regex.ts`, `contentPathSchema` (decode → NFC → regex) en `dtos/shared/content-path.schema.ts`, y los 3 DTOs:
+- `ContentLikeDTO`: visitorId uuid→null con `.catch`; path con `contentPathSchema`; constructor privado + `create()` → `[string, undefined] | [undefined, ContentLikeDTO]`.
+- `LikesByPathsDTO`: split(",") → `z.array(contentPathSchema).min(1).max(50)` → dedupe con `[...new Set()]` después de normalizar. Probado: 2 paths, ñ, null/""/"a,b,"/51 → error, `"a,%61"` → `['a']`.
+- `LikesBySectionDTO`: `contentPathSchema` → `.refine(includes en Object.values(COLLECTION_SECTIONS), mensaje)`. Probado con tsx: `biblioteca` y `behavior/dise%C3%B1o` ok; `behavior`, `notas-rapidas`, null → error. Pendiente: errata "musb" en el mensaje.
+
+Siguiente, en orden:
+1. Contrato `LikesDatasource` (abstract class, 5 métodos con DTOs): `getStatus → {count, liked}`, `addLike → {created, count, liked}`, `removeLike → {count, liked}`, `countByPaths / countBySection → Record<path, number>`.
+2. Solo `getStatus` en `NeonLikesDatasource` (único que importa `lib/db.ts`; filas con zod `parse`; visitorId null → liked false); resto `throw new Error("not implemented")`. Reto opcional: `bool_or()` en una query.
+3. Import en `likes/index.ts` (ahora da TS2552) → `health.ts` usa `likesDatasource.getStatus` → `{"count":2,"liked":false}`.
+
+Decidido (2026-10-16): PUT sin cookie → el endpoint (capa HTTP, backend) genera el uuid con `crypto.randomUUID()` y crea un `ContentLikeDTO` nuevo con él; `addLike` recibe ese DTO y Neon lanza error si `visitorId` es null. Tipos de salida en `domain/schema/likes.schemas.ts`. Los 0 de `?paths=` los rellena la datasource: el contrato promete "un número por cada path pedido" (`?section=` no rellena: no hay lista con la que comparar). docs l.161 actualizado.
+
+Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4.
 
 ## Log
 
@@ -82,6 +100,13 @@ Paso 3b: adapter de likes. Contrato `LikesDatasource` (abstract class, sin tipos
 - Solved by: usar `astro:env`; `astro sync`; quitar paréntesis; mover query dentro del GET; reiniciar dev server; `::int`.
 - Lesson: en Astro las variables las carga y valida Astro al arrancar, no tú: cambiar `.env` o el schema exige reiniciar el dev server y `astro sync` para los tipos. `` sql`…${v}` `` separa SQL y valores (parámetros $1) y es lo que evita inyección; `sql(`…`)` mezcla todo en un string. Postgres devuelve `bigint` y el driver lo da como string para no perder precisión: castear a `::int` en la query. Lo que devuelve la db es `any`: `as` solo promete el tipo, zod lo comprueba; con `noUncheckedIndexedAccess` `rows[0]` puede ser undefined.
 
+### 3b. DTOs de entrada (en curso) — 2026-10-16
+
+- Did: `contentPathSchema` compartido, `ContentLikeDTO`, `LikesByPathsDTO`, `LikesBySectionDTO`, `REGEX.contentPath`.
+- Stuck on: arrow function con llaves sin `return` (devolvía undefined); array anidado en LikesByPaths; dedupe antes de decodificar; `.split("=")[1]` en section (searchParams.get ya da solo el valor → undefined → rechazaba todo); `refine` sin mensaje; campo `sections` en plural.
+- Solved by: `return` / arrow sin llaves; desestructurar `{ paths }` en el constructor; mover el Set al final; quitar el transform; probar con `pnpm dlx tsx scratch/….ts`.
+- Lesson: normalizar (decode → NFC) siempre antes de comparar o deduplicar: `"behavior/dise%C3%B1o" !== "behavior/diseño"` y `"a,%61"` son el mismo path repetido. `[...new Set(x)]` es spread, no desestructurar. `refine` sin mensaje da el genérico "Invalid input" (no filtra nada, solo es poco útil). Con `exactOptionalPropertyTypes` el retorno de `create()` es una unión de tuplas; `??` da un valor por defecto, `!` solo le miente a ts.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
@@ -89,6 +114,7 @@ Paso 3b: adapter de likes. Contrato `LikesDatasource` (abstract class, sin tipos
 - `own-14-create-heart-for-c12z/likes.http`
 - `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
 - `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `astro.config.mjs`
+- `own-14-create-heart-for-c12z/src/likes/` (domain/dtos, likes.datasource.ts, infrastructure, index.ts), `src/config/regex.ts`
 
 ## Course references (revisar antes de pedir ayuda)
 
@@ -115,3 +141,5 @@ Paso 3b: adapter de likes. Contrato `LikesDatasource` (abstract class, sin tipos
 - Neon — Serverless driver: https://neon.com/docs/serverless/serverless-driver (oficial)
 - Node — Environment variables (.env, --env-file, loadEnvFile): https://nodejs.org/api/environment_variables.html (oficial)
 - TypeScript — noUncheckedIndexedAccess: https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess (oficial)
+- Zod — Basics (parse/safeParse, z.infer): https://zod.dev/basics (oficial)
+- Zod — API (uuid, coerce, transform, refine, pipe): https://zod.dev/api (oficial)
