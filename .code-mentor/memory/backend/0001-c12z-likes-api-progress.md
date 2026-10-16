@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql)
 mode: guided-feature
-updated: 2026-10-15
+updated: 2026-10-16
 ---
 
 ## Agreement
@@ -40,7 +40,8 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 0. Setup: colecciones de prueba + `likes.http` (yo)
 - [x] 1. Mapa colección→sección + `buildPath()` con NFC
 - [x] 2. Neon: tabla `likes` + queries a mano (ON CONFLICT, count, GROUP BY, prefijo, EXPLAIN)
-- [ ] 3. `DATABASE_URL` en astro:env + conexión `@neondatabase/serverless` ← actual
+- [x] 3. `DATABASE_URL` en astro:env + conexión `@neondatabase/serverless`
+- [ ] 3b. Adapter de likes: contrato (abstract class) + implementación Neon con zod ← actual
 - [ ] 4. Set de paths válidos + secciones válidas (decidir antes: ¿`wip` acepta likes?)
 - [ ] 5. `GET /api/likes/:path`
 - [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses)
@@ -50,7 +51,7 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 
 ## Current step
 
-Paso 3: declarar la URL de la db en el schema de `astro:env` (`astro.config.mjs`), decidir cómo elegir entre `DATABASE_URL` y `DATABASE_DEV_URL`, y crear el cliente `neon()` en un módulo del servidor. Done check: un endpoint que haga `SELECT count(*) FROM likes` contra `dev`. Pendiente: añadir `DATABASE_DEV_URL=` a `.env.template`.
+Paso 3b: adapter de likes. Contrato `LikesDatasource` (abstract class, sin tipos de Neon) + `NeonLikesDatasource` (única que importa `lib/db.ts`, cada query con zod) + instancia exportada. Los endpoints solo usan el contrato. Done check: `health.ts` usa el adapter y sigue devolviendo `{"count":N}`.
 
 ## Log
 
@@ -74,12 +75,20 @@ Paso 3: declarar la URL de la db en el schema de `astro:env` (`astro.config.mjs`
 - Solved by: traza de cómo el endpoint consulta con `biblioteca/the-mom-test` y Postgres no encuentra el string con dominio; borró las filas malas con DELETE + LIKE.
 - Lesson: la db compara strings exactos: el path que se guarda y el que busca el endpoint tienen que salir de la misma función (`ContentRoute.getPath`), o el like existe pero el count da 0 sin ningún error. `?paths=` y `?section=` no miran el visitor: son totales para todos; solo `EXISTS` (liked) usa la cookie. `EXPLAIN` con `enable_seqscan = off` (en el mismo Run) muestra si una query puede usar el índice: con collation `C.UTF-8`, `LIKE 'biblioteca/%'` se convierte en el rango `>= 'biblioteca/' AND < 'biblioteca0'` y usa `likes_pkey`. Un uuid inválido hace que Postgres lance error: validar la cookie antes de consultar (paso 6).
 
+### 3. Conexión Astro → Neon — 2026-10-16
+
+- Did: schema `astro:env` (`DATABASE_URL`, server/secret), opción A (una variable; local = rama dev, Vercel = main), `src/lib/db.ts` con `neon()`, `api/health.ts` devuelve `{"count":4}` validado con zod. tsconfig → `astro/tsconfigs/strictest`.
+- Stuck on: `loadEnvFile()` en db.ts (rompería en Vercel, no hay .env); TS2305 en `astro:env/server` (faltaba `astro sync`); `sql(\`…\`)` en vez de tagged template; query a nivel de módulo; dev server arrancado antes de cambiar `.env` (error "Wrong URL scheme"); `count` llegaba como string.
+- Solved by: usar `astro:env`; `astro sync`; quitar paréntesis; mover query dentro del GET; reiniciar dev server; `::int`.
+- Lesson: en Astro las variables las carga y valida Astro al arrancar, no tú: cambiar `.env` o el schema exige reiniciar el dev server y `astro sync` para los tipos. `` sql`…${v}` `` separa SQL y valores (parámetros $1) y es lo que evita inyección; `sql(`…`)` mezcla todo en un string. Postgres devuelve `bigint` y el driver lo da como string para no perder precisión: castear a `::int` en la query. Lo que devuelve la db es `any`: `as` solo promete el tipo, zod lo comprueba; con `noUncheckedIndexedAccess` `rows[0]` puede ser undefined.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
 - `own-14-create-heart-for-c12z/src/content.config.ts`, `src/content/**`, `src/config/`
 - `own-14-create-heart-for-c12z/likes.http`
 - `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
+- `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `astro.config.mjs`
 
 ## Course references (revisar antes de pedir ayuda)
 
@@ -102,3 +111,7 @@ Paso 3: declarar la URL de la db en el schema de `astro:env` (`astro.config.mjs`
 - Neon — Branching: https://neon.com/docs/introduction/branching (oficial)
 - Neon — Manage branches: https://neon.com/docs/manage/branches (oficial)
 - Neon — SQL Editor: https://neon.com/docs/get-started/query-with-neon-sql-editor (oficial)
+- Astro — Environment variables (astro:env): https://docs.astro.build/en/guides/environment-variables/ (oficial)
+- Neon — Serverless driver: https://neon.com/docs/serverless/serverless-driver (oficial)
+- Node — Environment variables (.env, --env-file, loadEnvFile): https://nodejs.org/api/environment_variables.html (oficial)
+- TypeScript — noUncheckedIndexedAccess: https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess (oficial)
