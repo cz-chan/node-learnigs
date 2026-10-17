@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql)
 mode: guided-feature
-updated: 2026-10-16
+updated: 2026-10-17
 ---
 
 ## Agreement
@@ -65,9 +65,12 @@ Hecho: estructura por feature `src/likes/{domain/{dtos/shared},infrastructure}`,
 Siguiente, en orden:
 1. ✅ Contrato `LikesDatasource` (`domain/likes.datasource.ts`, 5 métodos abstractos con DTOs + JSDoc de reglas: countByPaths rellena 0, countBySection solo ≥1 like, addLike visitorId nunca null) y salidas en `domain/schema/likes.schemas.ts` (`likeStatusSchema`, `addLikeSchema` con `created`, `likesCountSchema` = `z.record`). tsc ok salvo index.ts.
 2. ✅ `getStatus` en `NeonLikesDatasource implements LikesDatasource` (count + EXISTS solo si hay visitorId; cada fila validada con `likeStatusSchema.pick(...).parse`). `likes/index.ts` con import. `health.ts` = banco de pruebas temporal (`?path=&visitor=` → DTO → `likesDatasource.getStatus`). Verificado 2026-10-16: sin cookie 2/false, A 2/true, notas+A 1/false, no-existe 0/false, visitor=hola 2/false, Biblioteca/X → 400.
-3. Siguiente: `countByPaths` (GROUP BY + `IN`/`= ANY`, rellenar 0 con dto.paths). Pendiente tsc: 4 `dto` → `_dto` en los métodos sin implementar + quitar imports `sql` y `z` de health.ts.
+3. ✅ `countByPaths` (`= ANY(${dto.paths})` + GROUP BY, filas validadas con `z.array(z.object({path,count}))` local, objeto con 0 para cada path pedido y luego se pisa con los reales). `health.ts` acepta `?paths=` además de `?path=`. Verificado 2026-10-17 (curl): 1 path → 2; 3 paths → los 3 con 0 donde no hay likes; duplicado → 1 clave; `dise%C3%B1o,dise%C3%B1o` → 1 clave `diseño`; `paths=` → 400.
+4. Siguiente: `countBySection` (prefijo `LIKE section || '/%'` + GROUP BY, sin rellenar 0). Luego `addLike` y `removeLike`. Pendiente tsc: 3 `dto` → `_dto` en los métodos sin implementar (TS6133).
 
 Decidido (2026-10-16): PUT sin cookie → el endpoint (capa HTTP, backend) genera el uuid con `crypto.randomUUID()` y crea un `ContentLikeDTO` nuevo con él; `addLike` recibe ese DTO y Neon lanza error si `visitorId` es null. Tipos de salida en `domain/schema/likes.schemas.ts`. Los 0 de `?paths=` los rellena la datasource: el contrato promete "un número por cada path pedido" (`?section=` no rellena: no hay lista con la que comparar). docs l.161 actualizado.
+
+Pendiente paso 6: el nombre de la cookie (`visitor`, docs l.108) en una constante compartida, usada al leer (`cookies.get`) y al crear (PUT). Hoy `health.ts` lee `?visitor=` (query param), no cookie.
 
 Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4.
 
@@ -106,7 +109,8 @@ Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4
 - Stuck on: arrow function con llaves sin `return` (devolvía undefined); array anidado en LikesByPaths; dedupe antes de decodificar; `.split("=")[1]` en section (searchParams.get ya da solo el valor → undefined → rechazaba todo); `refine` sin mensaje; campo `sections` en plural.
 - Solved by: `return` / arrow sin llaves; desestructurar `{ paths }` en el constructor; mover el Set al final; quitar el transform; probar con `pnpm dlx tsx scratch/….ts`.
 - Contrato: puso `likedAt` en la salida (columna de la db ≠ lo que promete el contrato); `z.object({count}).default(0)` en vez de `z.record`; comentario de countBySection copiado de countByPaths (decía que rellena 0); no entendía por qué addLike no admite null si el DTO sí → dos momentos del PUT (llega null válido / endpoint pone uuid antes de llamar).
-- Lesson: normalizar (decode → NFC) siempre antes de comparar o deduplicar: `"behavior/dise%C3%B1o" !== "behavior/diseño"` y `"a,%61"` son el mismo path repetido. `[...new Set(x)]` es spread, no desestructurar. `refine` sin mensaje da el genérico "Invalid input" (no filtra nada, solo es poco útil). Con `exactOptionalPropertyTypes` el retorno de `create()` es una unión de tuplas; `??` da un valor por defecto, `!` solo le miente a ts. Un contrato sin cuerpo no puede expresar reglas como "rellena 0" o "visitorId no null": van en JSDoc encima del método. El contrato devuelve lo que necesita quien lo usa, no las columnas de la db. Validar cada fila con zod nada más recibirla (frontera), no arrastrar `any` hasta el return. `implements` vs `extends`: sin métodos con cuerpo en el contrato, implements (como el curso). Tener cookie ≠ haber dado like a ESTE path: liked sale de la db.
+- countByPaths / Postman (2026-10-17): Postman con `https://localhost:4321` → `SSL WRONG_VERSION_NUMBER` + 400 falso; el dev server de Astro es `http`. Antes había pensado que fallaba la db.
+- Lesson: normalizar (decode → NFC) siempre antes de comparar o deduplicar: `"behavior/dise%C3%B1o" !== "behavior/diseño"` y `"a,%61"` son el mismo path repetido. `[...new Set(x)]` es spread, no desestructurar. `refine` sin mensaje da el genérico "Invalid input" (no filtra nada, solo es poco útil). Con `exactOptionalPropertyTypes` el retorno de `create()` es una unión de tuplas; `??` da un valor por defecto, `!` solo le miente a ts. Un contrato sin cuerpo no puede expresar reglas como "rellena 0" o "visitorId no null": van en JSDoc encima del método. El contrato devuelve lo que necesita quien lo usa, no las columnas de la db. Validar cada fila con zod nada más recibirla (frontera), no arrastrar `any` hasta el return. `implements` vs `extends`: sin métodos con cuerpo en el contrato, implements (como el curso). Tener cookie ≠ haber dado like a ESTE path: liked sale de la db. Con el driver de Neon un array JS va como UN parámetro (`$1` = array entero): `IN (${arr})` compara cada path con el array completo y devuelve [] sin error; usar `= ANY(${arr})`. Un mismo dato tiene un nombre por capa: `visitor` (HTTP: query/cookie, lo eliges tú) → `visitorId` (DTO, camelCase) → `visitor_id` (columna, snake_case); el endpoint traduce en el borde y la datasource no sabe de dónde vino. Si un error dice SSL/TLS en local, mira `http` vs `https` en la URL antes que el código: la petición no llegó ni al handler.
 
 ## Where it lives in the repo
 
