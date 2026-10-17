@@ -32,6 +32,9 @@
   las implementaciones compartieran (p. ej. un método que rellenase los 0).
 */
 
+import { z } from "astro/zod";
+import { sql } from "../../lib/db.ts";
+
 import type { ContentLikeDTO } from "../domain/dtos/content-like.dto.ts";
 import type { LikesByPathsDTO } from "../domain/dtos/likes-by-paths.dto.ts";
 import type { LikesBySectionDTO } from "../domain/dtos/likes-by-section.dto.ts";
@@ -42,8 +45,6 @@ import {
 	type AddLikeSchema,
 	likeStatusSchema,
 } from "../domain/schema/likes.schemas.ts";
-import { sql } from "../../lib/db.ts";
-import { z } from "astro/zod";
 
 /*
   en estas clases es donde tengo que hacer las queries y el ÚNICO sitio donde
@@ -113,6 +114,23 @@ export class NeonLikesDatasource implements LikesDatasource {
 		// -> return likeStatusSchema.parse({ count, liked });
 		return { count, liked };
 	}
+
+	/*
+    otra opción más eficiente de getStatus sería con una única query:
+
+    async getStatus(dto: ContentLikeDTO): Promise<LikeStatusSchema> {
+      const rows = await sql`
+        SELECT
+          count(*)::int AS count,
+          count(*) FILTER (WHERE visitor_id = ${dto.visitorId}) > 0 AS liked
+        FROM likes
+        WHERE path = ${dto.path}
+      `;
+
+      return likeStatusSchema.parse(rows[0]);
+    }
+  */
+
 	async countByPaths(dto: LikesByPathsDTO): Promise<LikesCountSchema> {
 		/*
       este método traduce entre 3 formas de los mismos datos:
@@ -205,8 +223,41 @@ export class NeonLikesDatasource implements LikesDatasource {
 		return counts;
 	}
 	async countBySection(dto: LikesBySectionDTO): Promise<LikesCountSchema> {
-		throw new Error("Method not implemented.");
+		/*
+      este método devuelve un objeto {path,:count} con la cantidad de filas que haya 
+      dependiendo del tipo de esa sección que se el esté pidiendo
+    */
+		const sectionToFilter = `${dto.section}` + `/%`;
+		const rawPaths =
+			await sql`SELECT path, count(*)::int AS count FROM likes WHERE path LIKE ${sectionToFilter} GROUP BY path`;
+
+		/*
+      lo que me devuelve la db es un Record<string, any>[] por lo que tengo que
+      "transformarlo" al lenguaje que mi cliete entiende, un redord de {path:count}
+    */
+
+		const paths = z
+			.array(
+				z.object({
+					path: z.string(),
+					count: z.number(),
+				}),
+			)
+			.parse(rawPaths);
+
+		/*
+      ahora tengo que crear la contante donde voy a introducir uno por uno
+      cada uno de los paths que tengo ya normalizados en un objeto
+    */
+		const contents: LikesCountSchema = {};
+
+		for (const { path, count } of paths) {
+			contents[path] = count; // -> inserto [key=path]: value=count en el objeto que voy a devolver
+		}
+
+		return contents;
 	}
+
 	async addLike(dto: ContentLikeDTO): Promise<AddLikeSchema> {
 		throw new Error("Method not implemented.");
 	}

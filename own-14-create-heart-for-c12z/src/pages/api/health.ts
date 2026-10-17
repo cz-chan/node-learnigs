@@ -4,6 +4,7 @@ import type { APIRoute } from "astro";
 import { ContentLikeDTO } from "../../likes/domain/dtos/content-like.dto.ts";
 import { likesDatasource } from "../../likes/index.ts";
 import { LikesByPathsDTO } from "../../likes/domain/dtos/likes-by-paths.dto.ts";
+import { LikesBySectionDTO } from "../../likes/domain/dtos/likes-by-section.dto.ts";
 
 export const prerender = false;
 
@@ -97,6 +98,17 @@ ojo: parse espera la fila entera (un objeto). si le pusiera ".count"
 // };
 
 export const GET: APIRoute = async ({ url }) => {
+	// ======= query para ?section=
+	const section = url.searchParams.get("section");
+	if (section !== null) {
+		const [error, dto] = LikesBySectionDTO.create({ section });
+		//! OJO: SI EL DTO PIDE SENTION (en singular), NO PUEDO PASAR SECTIONS (en plural)
+		//! aunque sea el mismo dato (string)
+		if (!dto) return Response.json({ error }, { status: 400 });
+		return Response.json(await likesDatasource.countBySection(dto));
+	}
+
+	// ======= query para ?paths=
 	const paths = url.searchParams.get("paths");
 	if (paths !== null) {
 		const [error, dto] = LikesByPathsDTO.create({ paths });
@@ -104,6 +116,7 @@ export const GET: APIRoute = async ({ url }) => {
 		return Response.json(await likesDatasource.countByPaths(dto));
 	}
 
+	// ======= query para ?path=
 	// 1. leer los params (si no vienen → null)
 	const path = url.searchParams.get("path");
 	const visitorId = url.searchParams.get("visitor");
