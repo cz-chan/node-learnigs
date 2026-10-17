@@ -43,6 +43,7 @@ import {
 	likeStatusSchema,
 } from "../domain/schema/likes.schemas.ts";
 import { sql } from "../../lib/db.ts";
+import { z } from "astro/zod";
 
 /*
   en estas clases es donde tengo que hacer las queries y el ÚNICO sitio donde
@@ -113,7 +114,95 @@ export class NeonLikesDatasource implements LikesDatasource {
 		return { count, liked };
 	}
 	async countByPaths(dto: LikesByPathsDTO): Promise<LikesCountSchema> {
-		throw new Error("Method not implemented.");
+		/*
+      este método traduce entre 3 formas de los mismos datos:
+
+        1. lo que pide el cliente (dto.paths): string[]
+           -> ["biblioteca/the-mom-test", "biblioteca/la-sociedad-del-cansancio"]
+        2. lo que devuelve la db (rows):         Record<string, any>[] → tras zod: { path, count }[]
+           -> [{ path: "biblioteca/the-mom-test", count: 2 }]
+        3. lo que recibe el cliente (counts):    { "path": count }  (LikesCountSchema)
+           -> { "biblioteca/the-mom-test": 2, "biblioteca/la-sociedad-del-cansancio": 0 }
+
+      por lo que este método tiene que hacer varias cosas dentro 
+      para que todo este flujo se de:
+
+        1. pasar la consulta de strings del cliente a la db a través de una query
+        2. validar la respuesta de la db con zod: comprobar que cada fila es 
+        { path: string; count: number }, pasando de any a tipos reales. 
+        todavía no es lo que ve el cliente.
+        3. crear un objeto "ficticio" con los paths normalizados y desduplicados y
+        con un count cada uno en 0 para después cambiarlo si está el path
+        4. sobreescribir este count en 0 ficticio por el real que me devuelve la db.
+        si el path no existe, el count se mantiene en 0 (no hay filas con ese path)
+		*/
+
+		/*
+      PUNTO 1: pasamos la consulta dot.paths a la db
+
+      esta query tiene que tener un ANY(paths) y no un IN(paths) porque en mi caso
+      devolvería un array vacio [] porque neon manda el array entero como un único valor
+      y ese IN ($1) compara cada path con ese valor COMPLETO por lo que es un bug 
+      silencioso.
+
+      es como si los paths no coincidieran con lo que hay y por ende, no existe y pasa de él
+    */
+		const rows = await sql`
+      SELECT path, count(*)::int AS count FROM likes WHERE path = ANY(${dto.paths}) GROUP BY path
+    `;
+
+		/*
+      PUNTO 2: validar las filas que devuelve la db
+
+      sql devuelve Record<string, any>[]: ts no sabe qué columnas hay. con zod
+      compruebo que cada fila es { path: string, count: number }. si alguna no
+      cuadra, parse lanza error aquí mismo (frontera: lo que viene de fuera se
+      valida nada más entrar).
+
+      ojo: zod NO cambia la forma, solo la comprueba. likeRows sigue siendo un
+      array de filas [{ path, count }], todavía no es lo que recibe el cliente.
+
+      este schema es local (infraestructura) porque describe una fila de postgres,
+      no lo que promete el contrato (eso es LikesCountSchema, en domain).
+
+      parse(rows) y no parse(rows[0]): aquí espero TODAS las filas, no una.
+    */
+		const likeRows = z
+			.array(
+				z.object({
+					path: z.string(),
+					count: z.number(),
+				}),
+			)
+			.parse(rows);
+
+		/*
+      PUNTO 3: crear la salida con TODOS los paths con count en 0
+
+      counts es LikesCountSchema (el importado de domain): { "path": count }.
+      recorro dto.paths (lo que pidió el cliente) y pongo cada uno a 0 a través de 
+      un bucle for-of (este itera cada uno de los componentes del dto.paths y añade
+      nombre_del_path: 0) dando como resultado un objeto con (key-value)s
+
+      { "biblioteca/the-mom-test": 0, "biblioteca/la-sociedad-del-cansancio": 0, ... }
+    */
+		const counts: LikesCountSchema = {};
+		for (const path of dto.paths) {
+			// le doy el nombre del path al path (esto crea la "key") y le doy como valor = 0
+			counts[path] = 0;
+		}
+
+		/*
+      PUNTO 4: recorro likeRows (las filas ya validadas por zod) y piso el 0 de cada path que 
+      sí tiene likes. los que la db no devolvió se quedan en 0. el orden importa: si los 
+      0 fueran después, pisarían los counts reales.
+    */
+		for (const { path, count } of likeRows) {
+			counts[path] = count;
+		}
+
+		// devuelvo el tipo de dato que espera el cliente, que es el conjunto de (path-value)s
+		return counts;
 	}
 	async countBySection(dto: LikesBySectionDTO): Promise<LikesCountSchema> {
 		throw new Error("Method not implemented.");

@@ -1,6 +1,9 @@
+// import { sql } from "../../lib/db.ts";
+// import { z } from "astro/zod";
 import type { APIRoute } from "astro";
-import { sql } from "../../lib/db.ts";
-import { z } from "astro/zod";
+import { ContentLikeDTO } from "../../likes/domain/dtos/content-like.dto.ts";
+import { likesDatasource } from "../../likes/index.ts";
+import { LikesByPathsDTO } from "../../likes/domain/dtos/likes-by-paths.dto.ts";
 
 export const prerender = false;
 
@@ -83,12 +86,34 @@ ojo: parse espera la fila entera (un objeto). si le pusiera ".count"
 		"message": "Invalid input: expected object, received number"
 	}]
 */
-const CountRow = z.object({ count: z.number() });
+// const CountRow = z.object({ count: z.number() });
 
-export const GET: APIRoute = async () => {
-	const rows = await sql`SELECT count(*)::int AS count FROM likes`;
+// export const GET: APIRoute = async () => {
+// 	const rows = await sql`SELECT count(*)::int AS count FROM likes`;
 
-	const { count } = CountRow.parse(rows[0]);
+// 	const { count } = CountRow.parse(rows[0]);
 
-	return Response.json({ count }, { headers: { "Cache-Control": "no-store" } });
+// 	return Response.json({ count }, { headers: { "Cache-Control": "no-store" } });
+// };
+
+export const GET: APIRoute = async ({ url }) => {
+	const paths = url.searchParams.get("paths");
+	if (paths !== null) {
+		const [error, dto] = LikesByPathsDTO.create({ paths });
+		if (!dto) return Response.json({ error }, { status: 400 });
+		return Response.json(await likesDatasource.countByPaths(dto));
+	}
+
+	// 1. leer los params (si no vienen → null)
+	const path = url.searchParams.get("path");
+	const visitorId = url.searchParams.get("visitor");
+
+	// 2. validar con el DTO, igual que hará el endpoint real
+	const [error, dto] = ContentLikeDTO.create({ path, visitorId });
+	if (!dto) return Response.json({ error }, { status: 400 });
+
+	// 3. llamar al contrato (no a Neon ni a sql)
+	const status = await likesDatasource.getStatus(dto);
+
+	return Response.json(status, { headers: { "Cache-Control": "no-store" } });
 };
