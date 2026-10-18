@@ -98,8 +98,13 @@ ojo: parse espera la fila entera (un objeto). si le pusiera ".count"
 // };
 
 export const GET: APIRoute = async ({ url }) => {
-	// ======= query para ?section=
+	// params que espero para poder ejecutar lso distintos método
+	const path = url.searchParams.get("path");
+	const visitorId = url.searchParams.get("visitor");
+	const paths = url.searchParams.get("paths");
 	const section = url.searchParams.get("section");
+
+	// ======= query para ?section=
 	if (section !== null) {
 		const [error, dto] = LikesBySectionDTO.create({ section });
 		//! OJO: SI EL DTO PIDE SENTION (en singular), NO PUEDO PASAR SECTIONS (en plural)
@@ -109,18 +114,15 @@ export const GET: APIRoute = async ({ url }) => {
 	}
 
 	// ======= query para ?paths=
-	const paths = url.searchParams.get("paths");
 	if (paths !== null) {
 		const [error, dto] = LikesByPathsDTO.create({ paths });
 		if (!dto) return Response.json({ error }, { status: 400 });
 		return Response.json(await likesDatasource.countByPaths(dto));
 	}
 
+	// ======= query de prueba de addLike (no está bien porque es método GET no PUT)
 	// ======= query para ?path=
 	// 1. leer los params (si no vienen → null)
-	const path = url.searchParams.get("path");
-	const visitorId = url.searchParams.get("visitor");
-
 	// 2. validar con el DTO, igual que hará el endpoint real
 	const [error, dto] = ContentLikeDTO.create({ path, visitorId });
 	if (!dto) return Response.json({ error }, { status: 400 });
@@ -129,4 +131,88 @@ export const GET: APIRoute = async ({ url }) => {
 	const status = await likesDatasource.getStatus(dto);
 
 	return Response.json(status, { headers: { "Cache-Control": "no-store" } });
+};
+
+export const PUT: APIRoute = async ({ url }) => {
+	const path = url.searchParams.get("path");
+	let visitorId = url.searchParams.get("visitor");
+
+	// en este punto es donde se crea un uuid para el usuario solo si visitorId === null
+	// sino sólo sería una petición GET
+	// tanto quere para ?path= como para addLike, es el mismo dto pero la diferencia
+	// es que en el futuro PUT tengo que hacer si visitorId === null -> visitorId = crypto.randomUUID()
+	// para crear ese visitorId
+
+	/*
+		el PUT siempre se lanza muientras no haya un visitor_id. el path daría "igual" ya que
+		el visitor podría haber dado like ya a un post y no a otro pero ese visitor SÍ estaría
+		identificado para mi backend por lo que, si este visitor da like de nuevo a este contenido
+		no debería devolver nada el PUT más allça de un status 200 (es el DELETE el que hace 
+		ek trabaho si existe el liked en true y el visitor_id !== null)
+		
+		!formato anterior de respuesta de PUT. siempre devuelve un nuevoi uuid 
+		if (visitorId === null) {
+			const [error, dto] = ContentLikeDTO.create({
+				path,
+				visitorId: crypto.randomUUID(),
+			});
+			if (!dto) return Response.json({ error }, { status: 400 });
+			return Response.json(await likesDatasource.addLike(dto), {
+				headers: { "Cache-Control": "no-store" },
+			});
+		}
+		return Response.json("");
+	*/
+
+	// si no hay un visitor_id, lo creok, o
+	if (visitorId === null) visitorId = crypto.randomUUID();
+
+	// paso el visitor y el path al propio dto para que lo cree
+	const [error, dto] = ContentLikeDTO.create({
+		path,
+		visitorId,
+	});
+
+	if (!dto) return Response.json({ error }, { status: 400 });
+
+	// cojo la petición que devuelve el addLike: { count, liked: true, created }
+	const result = await likesDatasource.addLike(dto);
+
+	/*
+		la respuesta que doy al cliente es { count, liked, created } que es lo que
+		espera y el estatus que le envio a este dependerá del created.
+		Si este devuelve true, es que se ha creado y devuelve 201 porque ha creado
+		esa row pero si vuelve false, devuelve 200 porque ya estaba y la db no debe hacer nada
+		( el endpoint si hace algo, mandar la petición pero es la db la que no reacciona)
+
+		el created se modifica a 201 o 200 si "created = array.length > 0" del addLike
+		da true o false. si true, 1 > 0, la db ha devuelto algo en la query RETURNING, un 1
+		por lo que sí ha habido una modificación. si false, 0 > 0, no ha habido cambiso y la
+		db, al tener "ON CONFLICT DO NOTHING", se hace la petición PUT pero no existe cambio
+		por lo que devuelve un array vacio []. (de ahí el length = 0)
+	*/
+	return Response.json(result, {
+		status: result.created ? 201 : 200,
+		headers: { "Cache-Control": "no-store" },
+	});
+	/*
+		el flujo sería algo como:
+		[Postgres]  INSERT … ON CONFLICT DO NOTHING RETURNING 1
+              ¿choca con la PK (path, visitor_id)?
+                no → escribe la fila → devuelve 1 fila con el "1"
+                sí → no escribe nada  → devuelve 0 filas
+                    │
+[driver Neon]   convierte esas filas en un array JS
+                no choca → [ { "?column?": 1 } ]
+                choca    → []
+                    │
+[addLike]       created = array.length > 0
+                no choca → 1 > 0 → true
+                choca    → 0 > 0 → false
+                    │   return { count, liked: true, created }
+                    ▼
+[PUT]           status = created ? 201 : 200
+                true  → 201
+                false → 200
+	*/
 };
