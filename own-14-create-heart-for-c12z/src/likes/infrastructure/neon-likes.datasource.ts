@@ -44,7 +44,9 @@ import {
 	type LikesCountSchema,
 	type AddLikeSchema,
 	likeStatusSchema,
+	addLikeSchema,
 } from "../domain/schema/likes.schemas.ts";
+import { CustomError } from "../domain/errors/CustomError.ts";
 
 /*
   en estas clases es donde tengo que hacer las queries y el ÚNICO sitio donde
@@ -53,6 +55,7 @@ import {
 
 export class NeonLikesDatasource implements LikesDatasource {
 	async getStatus(dto: ContentLikeDTO): Promise<LikeStatusSchema> {
+		// este método también hace la función de getPathById -> cogiendo un único contenido
 		/*
       getStatus → { count, liked } de UN contenido para UN lector (GET /api/likes/:path)
 
@@ -105,7 +108,7 @@ export class NeonLikesDatasource implements LikesDatasource {
 			// liked es lo que diga la db ([ { liked: true } ] o [ { liked: false } ]), no true
 			// por tener cookie. pick + parse → boolean, nunca any
 			// paréntesis: sin const/let, JS leería las { } como un bloque de código
-			({ liked } = likeStatusSchema.pick({ liked: true }).parse(likedRows[0]));
+			liked = likeStatusSchema.pick({ liked: true }).parse(likedRows[0]).liked;
 		}
 
 		// 4. count y liked ya vienen validados por zod en cada query → ts sabe que
@@ -259,7 +262,78 @@ export class NeonLikesDatasource implements LikesDatasource {
 	}
 
 	async addLike(dto: ContentLikeDTO): Promise<AddLikeSchema> {
-		throw new Error("Method not implemented.");
+		/*
+      este métido inserta una fila en la dd que tiene los datos del cliente (dto)
+      visitor_id y path. el likedAt se crea de manera automática en la db
+
+      el visitorId se tiene que crear desde el backend y tiene que ser de tipo UUID
+      mientras que el path está validado por el LikeSchema
+    */
+		const { path, visitorId } = dto;
+
+		/*
+      necesito validar que hay un visitorId -> !== null. porque a la db nunca debe
+      de llegar un null como dato. si es !== null significa que ya hay una cookie para
+      ese usuario, por lo que puede hacer la query.
+
+      en el caso de no haber, es el backend, antes de lanzar la query el que la crea
+      por tanto, siempre debería ser !==null el visitorId a no ser que de un error al 
+      crearlo (excepción) o yo como programador al capturarlo. en ambos es un error 500
+
+      en caso de que ese path ya tenga el visitorId (ya halla dado like) mi salvaguarda
+      es el "ON CONFLICT DO NOTHING" que devuelve un 200 (y es en el remuve cuando hago
+      lo contrario. cuando halla un visitor_id, lo elimino y sigo devolviendo un 200)
+    */
+
+		if (visitorId === null) {
+			throw CustomError.internal("visitor_id must be a valid string");
+		}
+		/*
+      la query inserta la fila con path y uuid y devuelve 1 como sinónimo de que fue
+      exitosa y por ende true. en caso de no haberla insertado, devolverá []. que podrás
+      coger con JS y hacer un created = rows.length > 0 ? true : false
+
+      es decir, la db no da false, da nada. solo devuelve en caso de true
+    */
+		const query = await sql`
+      INSERT INTO likes ( path, visitor_id)
+        VALUES 
+          ( 
+            ${path},
+            ${visitorId}
+          ) 
+        ON CONFLICT DO NOTHING RETURNING 1`;
+		/*
+      ahora tengo que comparar lo que me devuelve el query. siempre va a devolver
+      un array [] pero si ha sido exitoso devolverá algo dentro, algo como [{algo}:1]
+      pero si no, será un [] vacio.
+
+      sabiendo esto, el éxito será si la query.length > 0, es decir, se habrá creado 
+      el registro (añadida la row con ese id)
+    */
+		const created = query.length > 0; // true si se crea
+
+		/*
+      habiendo añaddido este nuevo registro, lo que tengo que ahcer para que se refleje
+      en el cliente, es volver a pedir la cantidad de likes que tiene ese nuevo path
+    */
+		const countNewRows = await sql`
+    SELECT count(*)::int AS count FROM likes WHERE path = ${path}`;
+
+		/*
+      teniendo la cantidad nueva de rows, y sabiendo que la db me devuelve un 
+      arreglo de Record<string, any>[], tengo que hacer el parse de esto para
+      devolver aquello que el cliente está esperando de este método:
+      {count: number, liked: boolean, created: boolean,}
+
+      por lo que de esta countNewRows tengo que sacar el count como en getStatus
+    */
+		const { count } = likeStatusSchema
+			.pick({ count: true })
+			.parse(countNewRows[0]);
+
+		// devuelvo el objeto que el método espera devolevr
+		return addLikeSchema.parse({ count, liked: true, created });
 	}
 	async removeLike(dto: ContentLikeDTO): Promise<LikeStatusSchema> {
 		throw new Error("Method not implemented.");
