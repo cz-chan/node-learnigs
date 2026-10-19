@@ -78,5 +78,28 @@ export abstract class LikesDatasource {
 	 */
 	abstract addLike(dto: ContentLikeDTO): Promise<AddLikeSchema>;
 
+	/**
+	 * elimina el like que previamente le dio a ese contenido en contreto (DELETE)
+	 *
+	 * el ContentLikeDTO admite visitorId null porque es lo que llega del
+	 * navegador cuando el lector no tiene cookie (nunca ha dado like). para
+	 * removeLike y getStatus eso es válido: sin visitor no hay like que leer
+	 * ni que borrar.
+	 *
+	 * en el caso extremo de que un usuario haya hecho algún like y luego los haya
+	 * quitado, mi db NUNCA mantendrá a ese usuario como iedentificado porque habrá
+	 * borrado todas las filas con ese uuid.
+	 *
+	 * recibe un dto:
+	 * 	- path: el contenido donde se encuentra el usaurio y quiere quitar like
+	 * 	- visitorId: el uuid que identifica al usuario o null si no ha dado nunca un like
+	 *
+	 * devuelve (siempre 200: borre o no, el resultado es el mismo):
+	 * 	- liked: false
+	 * 		- al borrar la fila de la db
+	 * 		- si el usuario no tenía previamente un like
+	 * 		- sin una cookie
+	 * 	- count: nueva cantidad de likes (después de haber quitado el suyo)
+	 */
 	abstract removeLike(dto: ContentLikeDTO): Promise<LikeStatusSchema>;
 }
