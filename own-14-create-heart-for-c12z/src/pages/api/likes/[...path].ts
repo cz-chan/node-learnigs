@@ -6,12 +6,15 @@ import { COOKIE_AGE, COOKIE_NAME } from "../../../config/cookies.ts";
 export const prerender = false;
 
 // https://docs.astro.build/en/guides/endpoints/
-export const GET: APIRoute = async ({ url, params }) => {
+export const GET: APIRoute = async ({ params, cookies }) => {
 	/*
     el context que astro pasa al handler trae varias cosas; saco solo las que uso:
 
     GET /api/likes/biblioteca/the-mom-test?visitor=aaaa-...
                   └────  params.path ────┘└─ url.searchParams.get("visitor")
+		
+		! los url.searchParams SOLO era para practica y entender cómo funcionan las 
+		! queries y las cookies. una cookie nunca viene en un quey param, siempre en cookies
 
     - params.path: el nombre "path" sale del archivo [...path].ts. los "..." cogen
       todos los segmentos (con barras), y astro ya lo da decodificado.
@@ -25,7 +28,8 @@ export const GET: APIRoute = async ({ url, params }) => {
     de url que me da astro
 */
 	const path = params.path;
-	const visitorId = url.searchParams.get(COOKIE_NAME.visitor);
+	// const visitorId = url.searchParams.get(COOKIE_NAME.visitor);
+	const visitorId = cookies.get(COOKIE_NAME.visitor)?.value;
 
 	// ====== query para la ruta que pide la petición
 	// esta es la que sale por defecto
@@ -38,6 +42,15 @@ export const GET: APIRoute = async ({ url, params }) => {
 				status: err.statusCode,
 			},
 		);
+
+	// aquí esto no porque es un GET y no un PUT. el get no crea nada.
+	// cookies.set(COOKIE_NAME.visitor, visitorId, {
+	// 	path: "/api/likes", // no pongo /api y ya por la regla de mínimo privilegio
+	// 	maxAge: COOKIE_AGE.sixMonths,
+	// 	sameSite: "lax",
+	// 	httpOnly: true,
+	// 	secure: true,
+	// });
 
 	const status = await likesDatasource.getStatus(dto);
 
@@ -139,6 +152,29 @@ export const PUT: APIRoute = async ({ params, cookies }) => {
 	// devuelvo el like y status: 200 si uya estaba (no hace nada), 201 si lo ha añadido nuevo
 	return Response.json(result, {
 		status: result.created ? 201 : 200,
+		headers: { "Cache-Control": "no-store" },
+	});
+};
+
+export const DELETE: APIRoute = async ({ params, cookies }) => {
+	const path = params.path;
+	const visitorId = cookies.get(COOKIE_NAME.visitor)?.value;
+
+	const [err, dto] = ContentLikeDTO.create({
+		path,
+		visitorId,
+	});
+
+	if (!dto)
+		return Response.json(
+			{ error: err.message },
+			{ status: err.statusCode, headers: { "Cache-Control": "no-store" } },
+		);
+
+	const result = await likesDatasource.removeLike(dto);
+
+	return Response.json(result, {
+		status: 200,
 		headers: { "Cache-Control": "no-store" },
 	});
 };
