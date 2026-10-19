@@ -4,7 +4,7 @@ import { REGEX } from "../../../../config/regex.ts";
 export const contentPathSchema = z
 	// este path antes estaba junto al schema de likesSchema en content-like.dt.ts
 	// pero al ser común para todos los dtos es más sencillo crearlo aislado
-	.string()
+	.string({ error: "path is required" })
 	/*
 		aquí no hace falta decodeURIComponent: el valor ya llega decodificado.
 		  - [...path].ts      → params.path         (lo decodifica astro)
