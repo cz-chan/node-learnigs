@@ -1,6 +1,7 @@
 import { z } from "astro/zod";
 import { contentPathSchema } from "./shared/content-path.schema.ts";
 import { CustomError } from "../errors/CustomError.ts";
+import { VALID_PATHS } from "../../../config/valid-paths.ts";
 /*
   este DTO sirve para los tres endpoints que actúan sobre un contenido concreto,
   porque reciben exactamente la misma entrada:
@@ -84,6 +85,22 @@ export class ContentLikeDTO {
 				CustomError.badRequest(error.issues[0]?.message ?? "invalid input"),
 				undefined,
 			];
+
+		/*
+			para evitar problemas con la inyección de posibles paths basura, creo
+			el VALID_PATHS que valida con astro que paths existen (no collections,
+			eso lo hago manual prqeu es más fácil y rara vez cambiará)
+
+			path basura biblioteca/abc
+			path NO basusa biblioteca/the-mom-test
+
+			si no valido este VALID_PATHS la única validación que tengo es que la 
+			collection exista. por lo que tanto abc como the-mom-test sería paths
+			vñaidos porque contienen la collection biblioteca. para evitar eso, valido
+			el path (sería el id del contenido con el getColllection)
+		*/
+		if (!VALID_PATHS.has(data.path))
+			return [CustomError.notFound("content not found"), undefined];
 
 		return [undefined, new ContentLikeDTO(data)];
 	}
