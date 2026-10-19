@@ -7,7 +7,6 @@ import { z } from "astro/zod";
 // `status` imita el estado de c12z: "wip" sirve para decidir si acepta likes.
 const schema = z.object({
 	title: z.string(),
-	status: z.enum(["upload", "wip"]),
 });
 
 const collection = (folder: string) =>
