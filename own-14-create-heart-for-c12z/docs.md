@@ -56,7 +56,7 @@ cuando un usuario borra el like (petición delete) borrará la fila en la db per
 
 con cookies lo que estoy aceptando perder es que si caduca, la pierde o borra, se añada una nueva fila a la db y haya un "duplicado". es posible que se dé pero al ser un blog y muy rara vez un usuario va a releer el contenido, acepto perder esa fidelidad con los likes.
 
-las cookies por defecto las configuraré para que se mantengan entre 6 y 12 meses, aún estoy estudiándolo.
+la cookie dura 6 meses (`Max-Age=15552000`, 180 días): es el menor tiempo guardando un identificador, y el coste (un lector que vuelve tras 6 meses crea un "duplicado") ya lo acepto arriba.
 
 ### modelo de datos
 
@@ -242,7 +242,7 @@ Set-Cookie: visitor=<uuid nuevo>; HttpOnly; Secure; SameSite=Lax; Path=/api; Max
 - Secure: solo viaja por https.
 - SameSite=Lax: no se envía en peticiones que vienen de otras webs.
 - Path=/api: solo viaja a la api, no al pedir html o imágenes.
-- Max-Age: entre 6 (15552000) y 12 (31536000) meses
+- Max-Age: 6 meses (15552000 s = 180 días)
 
 **idempotencia**
 
@@ -398,7 +398,7 @@ si una petición de dar o quitar like falla, el corazón se queda como el lector
 
 - **privacidad**
 
-  lo único que guardo de cada lector es un uuid aleatorio, junto al path que le gustó y la fecha. no guardo ip, email, nombre ni nada que lo identifique fuera de mi web. la cookie visitor no existe hasta que el lector da su primer like, solo se envía a /api y dura [6 / 12] meses. no la comparto con nadie ni la uso para nada más que saber si ese lector ya dio like.
+  lo único que guardo de cada lector es un uuid aleatorio, junto al path que le gustó y la fecha. no guardo ip, email, nombre ni nada que lo identifique fuera de mi web. la cookie visitor no existe hasta que el lector da su primer like, solo se envía a /api y dura 6 meses. no la comparto con nadie ni la uso para nada más que saber si ese lector ya dio like.
 
   en europa, la directiva de cookies (en españa, el art. 22.2 de la LSSI) exime de pedir consentimiento a las cookies estrictamente necesarias para un servicio que el usuario pide expresamente. en este caso el lector la pide al hacer clic en el corazón, así que entiendo que no necesita banner.
 
@@ -463,4 +463,4 @@ antes de tocar nada de likes, conviene un refactor pequeño en c12z: hoy cada co
 ### decisiones pendientes antes de empezar
 
 - ~~**contenidos en `wip`**~~ decidido: el estado `wip` se elimina; todo contenido publicado acepta likes y el `Set` no filtra por estado.
-- **Max-Age de la cookie**: 6 o 12 meses, y el mismo valor en identificación, PUT y privacidad.
+- ~~**Max-Age de la cookie**~~ decidido: 6 meses (`Max-Age=15552000`), el mismo valor en identificación, PUT y privacidad.
