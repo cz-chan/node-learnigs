@@ -251,7 +251,7 @@ se usa PUT porque la operación es idempotente: "deja puesto el like de este lec
 **errores**
 
 - 400 si el path no tiene un formato válido.
-- 404 si el path no corresponde a ningún contenido. aquí sí se comprueba, porque este endpoint escribe en la db (ver [modelo de datos](#modelo-de-datos)).
+- 404 si el path no corresponde a ningún contenido.
 - 500 si la base de datos no responde.
 
 si esta petición falla, el corazón se queda como el lector lo dejó ([ver frontend](#frontend)).
@@ -291,7 +291,7 @@ si la petición llega sin cookie, el lector no puede tener ningún like, así qu
 **errores**
 
 - 400 si el path no tiene un formato válido.
-- si el path no existe, no hay ninguna fila del lector que borrar y se responde 200 con liked: false.
+- 404 si el path no corresponde a ningún contenido.
 - 500 si la base de datos no responde.
 
 si esta petición falla, el corazón se queda como el lector lo dejó (ver [frontend](#frontend)).
@@ -394,7 +394,7 @@ si una petición de dar o quitar like falla, el corazón se queda como el lector
 
   la cookie visitor es HttpOnly, así que ningún script de la página puede leerla aunque hubiera un XSS, y SameSite=Lax impide que otra web lance un PUT o DELETE en nombre del lector, porque el navegador no envía la cookie en esas peticiones desde otro sitio.
 
-  por último, todo lo que llega del cliente se valida antes de tocar la db: el path se decodifica y normaliza, `?section=` se compara con las secciones del mapa colección → sección y `?paths=` tiene un máximo de 50. las queries usan parámetros, nunca concatenación de strings, para evitar inyección SQL.
+  por último, todo lo que llega del cliente se valida antes de tocar la db: el path se decodifica y normaliza (400 si no tiene forma de path) y se comprueba contra el `Set` de paths que salen de las colecciones (404 si no existe), así nadie puede crear likes de contenidos inventados. `?section=` se compara con las secciones del mapa colección → sección y `?paths=` tiene un máximo de 50. las queries usan parámetros, nunca concatenación de strings, para evitar inyección SQL.
 
 - **privacidad**
 
@@ -462,5 +462,5 @@ antes de tocar nada de likes, conviene un refactor pequeño en c12z: hoy cada co
 
 ### decisiones pendientes antes de empezar
 
-- **contenidos en `wip`**: las páginas de detalle se generan para todos los contenidos (los `getStaticPaths` no filtran por `backlog`), pero `get-topics.ts` solo enlaza los que están en `upload`. hay que decidir si un contenido en `wip` acepta likes y, si no, filtrarlo en el `Set` de paths válidos.
+- ~~**contenidos en `wip`**~~ decidido: el estado `wip` se elimina; todo contenido publicado acepta likes y el `Set` no filtra por estado.
 - **Max-Age de la cookie**: 6 o 12 meses, y el mismo valor en identificación, PUT y privacidad.

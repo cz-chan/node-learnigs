@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql)
 mode: guided-feature
-updated: 2026-10-18
+updated: 2026-10-19
 ---
 
 ## Agreement
@@ -41,9 +41,9 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 1. Mapa colección→sección + `buildPath()` con NFC
 - [x] 2. Neon: tabla `likes` + queries a mano (ON CONFLICT, count, GROUP BY, prefijo, EXPLAIN)
 - [x] 3. `DATABASE_URL` en astro:env + conexión `@neondatabase/serverless`
-- [ ] 3b. Adapter de likes: DTOs de entrada (los 3) + contrato (abstract class) + implementación Neon con zod ← actual
-- [ ] 4. Set de paths válidos + secciones válidas (decidir antes: ¿`wip` acepta likes?)
-- [ ] 5. `GET /api/likes/:path`
+- [x] 3b. Adapter de likes: DTOs de entrada (los 3) + contrato (abstract class) + implementación Neon con zod
+- [x] 4. Set de paths válidos + secciones válidas (`wip` eliminado)
+- [ ] 5. `GET /api/likes/:path` ← actual
 - [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses)
 - [ ] 7. `GET ?paths=` + `?section=` (los DTOs ya se hacen en 3b)
 - [ ] 8a. Tú: lógica de LikeButton + LikeCount
@@ -51,25 +51,17 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 
 ## Current step
 
-Paso 3b (en curso).
+Paso 4 terminado (2026-10-19). Siguiente: paso 5.
 
-Por qué los 3 DTOs se hacen ahora y no en sus endpoints (5–7): el contrato `LikesDatasource` recibe DTOs en sus firmas (`getStatus(dto: ContentLikeDTO)`, `countByPaths(dto: LikesByPathsDTO)`, `countBySection(dto: LikesBySectionDTO)`), para que la datasource no pueda recibir nunca datos sin validar (un string suelto no compila). Si los DTOs no existen, el contrato no compila; por eso van antes que el contrato.
+Paso 5 (`GET /api/likes/:path`, docs l.459): crear `src/pages/api/likes/[...path].ts` con `prerender = false`; el path sale de `params.path` (ruta) en vez de `?path=`; misma lógica que el GET `?path=` de health.ts (DTO → `error.statusCode` → `getStatus` → `no-store`). La cookie se lee en el paso 6; hasta entonces visitor puede seguir llegando por query para probar. Pregunta a resolver al empezar: ¿qué da `params.path` con `behavior/dise%C3%B1o` (ya decodificado o no)? → probarlo, el DTO decodifica igual.
 
-Nombres decididos (por la pregunta que hace cada petición): `ContentLikeDTO` (antes LikeTargetDTO; GET/PUT/DELETE `:path` + cookie), `LikesByPathsDTO` (`?paths=`), `LikesBySectionDTO` (`?section=`). Archivos: `content-like.dto.ts`, `likes-by-paths.dto.ts`, `likes-by-section.dto.ts`.
+Estado del adapter (paso 3b, todo ✅ y verificado con curl contra rama dev): DTOs (`ContentLikeDTO`, `LikesByPathsDTO`, `LikesBySectionDTO`) con `create()` → `[CustomError, undefined] | [undefined, DTO]`; contrato `LikesDatasource` con JSDoc; `NeonLikesDatasource`: getStatus (count + EXISTS), countByPaths (`= ANY` + rellena 0), countBySection (`LIKE ${section + "/%"}`, sin 0), addLike (guarda null→500, INSERT ON CONFLICT RETURNING 1 → created, count después, liked true), removeLike (DELETE solo si visitorId, count fuera, liked false). health.ts = banco de pruebas con GET/PUT/DELETE por query params (BORRAR antes de desplegar).
 
-Hecho: estructura por feature `src/likes/{domain/{dtos/shared},infrastructure}`, `REGEX.contentPath` en `src/config/regex.ts`, `contentPathSchema` (decode → NFC → regex) en `dtos/shared/content-path.schema.ts`, y los 3 DTOs:
-- `ContentLikeDTO`: visitorId uuid→null con `.catch`; path con `contentPathSchema`; constructor privado + `create()` → `[string, undefined] | [undefined, ContentLikeDTO]`.
-- `LikesByPathsDTO`: split(",") → `z.array(contentPathSchema).min(1).max(50)` → dedupe con `[...new Set()]` después de normalizar. Probado: 2 paths, ñ, null/""/"a,b,"/51 → error, `"a,%61"` → `['a']`.
-- `LikesBySectionDTO`: `contentPathSchema` → `.refine(includes en Object.values(COLLECTION_SECTIONS), mensaje)`. Probado con tsx: `biblioteca` y `behavior/dise%C3%B1o` ok; `behavior`, `notas-rapidas`, null → error. Pendiente: errata "musb" en el mensaje.
+Paso 4: `src/config/valid-paths.ts` (for…of COLLECTION_KEYS → `await getCollection` → `ContentRoute.getPath` → `ReadonlySet`). ContentLikeDTO: 1º forma (regex) → 400, 2º `!VALID_PATHS.has(data.path)` → 404. `?section=`/`?paths=` siempre 400 (parámetros, no recursos); `?paths=` NO filtra contra el Set (solo lectura, max 50). `wip` eliminado. docs.md actualizado (PUT/DELETE 404, seguridad l.397, decisión wip). Verificado: GET/PUT/DELETE `biblioteca/abd` → 404 sin escribir; the-mom-test 200; Biblioteca/X 400; ñ 200.
+Pendiente del usuario: reescribir el comentario de content-like.dto.ts (l.89–101: decía "inyección" y que antes se validaba la colección; solo se validaba la forma).
 
-Siguiente, en orden:
-1. ✅ Contrato `LikesDatasource` (`domain/likes.datasource.ts`, 5 métodos abstractos con DTOs + JSDoc de reglas: countByPaths rellena 0, countBySection solo ≥1 like, addLike visitorId nunca null) y salidas en `domain/schema/likes.schemas.ts` (`likeStatusSchema`, `addLikeSchema` con `created`, `likesCountSchema` = `z.record`). tsc ok salvo index.ts.
-2. ✅ `getStatus` en `NeonLikesDatasource implements LikesDatasource` (count + EXISTS solo si hay visitorId; cada fila validada con `likeStatusSchema.pick(...).parse`). `likes/index.ts` con import. `health.ts` = banco de pruebas temporal (`?path=&visitor=` → DTO → `likesDatasource.getStatus`). Verificado 2026-10-16: sin cookie 2/false, A 2/true, notas+A 1/false, no-existe 0/false, visitor=hola 2/false, Biblioteca/X → 400.
-3. ✅ `countByPaths` (`= ANY(${dto.paths})` + GROUP BY, filas validadas con `z.array(z.object({path,count}))` local, objeto con 0 para cada path pedido y luego se pisa con los reales). `health.ts` acepta `?paths=` además de `?path=`. Verificado 2026-10-17 (curl): 1 path → 2; 3 paths → los 3 con 0 donde no hay likes; duplicado → 1 clave; `dise%C3%B1o,dise%C3%B1o` → 1 clave `diseño`; `paths=` → 400.
-4. ✅ `countBySection`: `` LIKE ${section + "/%"} `` (el `%` dentro del valor, no en el SQL) + GROUP BY, sin rellenar 0. Verificado 2026-10-17: `biblioteca` → 2 paths; `behavior/dise%C3%B1o` → `{}`; `notas-rapidas` → 400.
-5. Mejora medida (2026-10-17): getStatus con cookie = 2 queries ≈ 110 ms vs 1 ≈ 55 ms (cada `sql` = 1 viaje HTTP a Neon). Versión de 1 query con `count(*) FILTER (WHERE visitor_id = …) > 0` probada contra dev (mismos resultados, null → false); el usuario la dejó comentada en el archivo como alternativa, no activa.
-6. ✅ `addLike` (2026-10-18): guarda `CustomError.internal` si visitorId null → INSERT (columnas a mano) ON CONFLICT DO NOTHING RETURNING 1 → `created = rows.length > 0` → count después del insert → `addLikeSchema.parse({ count, liked: true, created })`. PUT en health.ts: `visitorId ?? randomUUID` (con if), un solo create, `like.created ? 201 : 200`. Verificado (curl, B): GET antes 18/false; PUT1 201 19/true/created:true; PUT2 200 19/true/created:false; GET después 19/true; Biblioteca/X → 400. (count 18: ~16 filas basura de uuids aleatorios de pruebas sin visitor; limpiar en dev si se quiere.)
-7. Siguiente: `removeLike` (espejo de addLike: DELETE → count → `liked: false` fijo, siempre 200, docs.md:259). Decidir antes: visitorId null en removeLike ¿bug (500) o caso normal (no hay nada que borrar)? Luego DELETE en health.ts. Opcional "ir más allá" addLike en 1 viaje (trampa CTE/snapshot; alternativa `sql.transaction`). tsc: solo queda `dto` sin usar en removeLike.
+Opcional: addLike/removeLike en 1 viaje (CTE con resta `count − filas insertadas/borradas` por el snapshot, o `sql.transaction` midiendo si es 1 petición HTTP). El comentario de removeLike dice "no se puede en una consulta": falso.
+Infra dev: `astro.config.mjs` `server: { host: '127.0.0.1' }` (Bruno → ECONNREFUSED con [::1]).
 
 Decidido (2026-10-16): PUT sin cookie → el endpoint (capa HTTP, backend) genera el uuid con `crypto.randomUUID()` y crea un `ContentLikeDTO` nuevo con él; `addLike` recibe ese DTO y Neon lanza error si `visitorId` es null. Tipos de salida en `domain/schema/likes.schemas.ts`. Los 0 de `?paths=` los rellena la datasource: el contrato promete "un número por cada path pedido" (`?section=` no rellena: no hay lista con la que comparar). docs l.161 actualizado.
 
@@ -77,7 +69,10 @@ Decidido (2026-10-17): `countBySection` NO rellena 0 (opción A): la datasource 
 
 Pendiente paso 6: el nombre de la cookie (`visitor`, docs l.108) en una constante compartida, usada al leer (`cookies.get`) y al crear (PUT). Hoy `health.ts` lee `?visitor=` (query param), no cookie.
 
-Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4.
+Pendiente paso 8a (decidir antes de escribir LikeButton): petición en vuelo + nuevo click. El debounce (docs l.335) agrupa clicks antes de enviar, pero si el lector pulsa mientras un PUT/DELETE aún no ha respondido, pueden llegar desordenados (PUT lento llega después del DELETE → db con like, lector ve 🤍). Opciones: A) una sola petición en vuelo: no enviar hasta que responda la anterior; al responder, comparar estado final vs confirmado y enviar si difieren. B) aceptarlo como el caso de error de docs l.339 (raro; se corrige al recargar). Si se elige, actualizar docs.md.
+
+Pendiente despliegue: rate limit Cloudflare (docs l.393: 20 GET / 10 PUT·DELETE cada 2 min por IP, contador común a todo `/api/likes/*`). No bajar a 5–10: IPs compartidas (wifi uni/oficina, CGNAT móvil) y navegación normal ≈7 peticiones/2 min. Ajustar con datos reales de Cloudflare. Recordar `no-store` en TODAS las respuestas de los endpoints reales (health.ts lo omite en `?paths=`/`?section=`).
+Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y se salta el rate limit de Cloudflare → comprobar y cerrar (firewall/rate limit de Vercel o cabecera secreta que solo añade Cloudflare); b) límites de gasto en Neon y Vercel (qué pasa al superar el plan gratis; poner tope si existe); c) rol de db con mínimo privilegio (solo SELECT/INSERT/DELETE en `likes`) en vez del dueño en `DATABASE_URL`; d) borrar `health.ts`; e) 500 genérico sin mensaje interno de Neon. Inflar likes con PUT sin cookie (uuid nuevo cada vez) queda acotado solo si (a) está cerrado.
 
 ## Log
 
@@ -108,7 +103,7 @@ Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4
 - Solved by: usar `astro:env`; `astro sync`; quitar paréntesis; mover query dentro del GET; reiniciar dev server; `::int`.
 - Lesson: en Astro las variables las carga y valida Astro al arrancar, no tú: cambiar `.env` o el schema exige reiniciar el dev server y `astro sync` para los tipos. `` sql`…${v}` `` separa SQL y valores (parámetros $1) y es lo que evita inyección; `sql(`…`)` mezcla todo en un string. Postgres devuelve `bigint` y el driver lo da como string para no perder precisión: castear a `::int` en la query. Lo que devuelve la db es `any`: `as` solo promete el tipo, zod lo comprueba; con `noUncheckedIndexedAccess` `rows[0]` puede ser undefined.
 
-### 3b. DTOs de entrada (en curso) — 2026-10-16
+### 3b. DTOs + contrato + adapter Neon — 2026-10-16 → 2026-10-19
 
 - Did: `contentPathSchema` compartido, `ContentLikeDTO`, `LikesByPathsDTO`, `LikesBySectionDTO`, `REGEX.contentPath`.
 - Stuck on: arrow function con llaves sin `return` (devolvía undefined); array anidado en LikesByPaths; dedupe antes de decodificar; `.split("=")[1]` en section (searchParams.get ya da solo el valor → undefined → rechazaba todo); `refine` sin mensaje; campo `sections` en plural.
@@ -119,7 +114,16 @@ Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4
 - addLike (en curso, 2026-10-17): no sabía dónde se crea el uuid (→ endpoint, no datasource); pensó que RETURNING visitor_id servía para devolverlo (→ solo sirve para saber si hubo fila: `[]` = no insertó = created false); creía que visitorId no null = like ya existe (→ cookie ≠ like a ESTE path, el INSERT va siempre); puso `${}` en la lista de columnas.
 - addLike (cerrado 2026-10-18): columnas con `${DB_COLUMNS.path}` (sigue siendo valor → `$1='path'`); `.parse(countNewRows)` sin `[0]`; PUT metido en el GET (rompía GET sin visitor y un GET no debe escribir); PUT con visitor devolvía "" (otra vez "cookie = ya dio like"); status con `getStatus(...) ? 200 : 201` (objeto siempre truthy → siempre 200). Pidió el flujo completo sin código: click → endpoint (uuid) → addLike (guarda, INSERT, created, count) → 201/200 + cookie → front. Entendió PUT/DELETE = estado final (idempotente), no toggle; el PUT duplicado solo pasa con front desfasado (2 pestañas, doble click, reintento).
 - Lesson addLike: los nombres de columna van en el texto del SQL; `${}` solo ocupa sitio de datos (Postgres planifica antes de ver valores), da igual si el valor sale de una constante. `RETURNING 1` no es para leer datos: solo saber si hubo fila (`length`). Después de INSERT ON CONFLICT la fila existe siempre → `liked: true` fijo; `created` es lo único que distingue 201/200. Un objeto es truthy aunque tenga `false` dentro: comparar la propiedad, no el objeto. El PUT siempre llama a addLike; lo único condicional es qué uuid se usa. `sql` devuelve `any` → tsc no ve `parse(rows)` vs `parse(rows[0])`; solo lo ve zod en runtime.
+- removeLike (2026-10-19): copió addLike entero (throw en null, `DELETE INTO … VALUES … ON CONFLICT`, `liked: deleted`, `addLikeSchema`, sin `[0]`); luego `WHERE ${path} AND ${visitorId}` (sin columna ni `=`); creía que `WHERE path = …` solo no borraba nada (borra los likes de TODOS); pensó que envolver en `if` obligaba a duplicar el count; en el endpoint DELETE puso `return {}` si visitor null (front sin count + se saltaba la validación del path). Preguntó cómo la db "recuerda" al usuario tras borrar sus filas (→ no lo hace: la identidad es la cookie `visitor`, leída por nombre y dominio). Bruno ECONNREFUSED 127.0.0.1 → Astro escuchaba en ::1.
+- Lesson removeLike: dos métodos que se parecen no tienen las mismas reglas: escribir el JSDoc antes del código y comparar cada línea con él. null en addLike = bug (throw); en removeLike = caso normal (el `if` envuelve solo la query que depende del visitor; lo común va fuera y se ejecuta siempre). `liked` responde "¿existe la fila ahora?", no "¿he cambiado algo?": tras PUT siempre true, tras DELETE siempre false. En SQL cada condición del WHERE es `columna = valor`; menos condiciones = más filas afectadas, sin error. `${}` solo ocupa el sitio del valor (en INSERT faltaba la columna fija, aquí faltaba la columna y el `=`). ECONNREFUSED en local: mira la IP (127.0.0.1 vs ::1) y el puerto con `lsof` antes que el código.
 - Lesson: normalizar (decode → NFC) siempre antes de comparar o deduplicar: `"behavior/dise%C3%B1o" !== "behavior/diseño"` y `"a,%61"` son el mismo path repetido. `[...new Set(x)]` es spread, no desestructurar. `refine` sin mensaje da el genérico "Invalid input" (no filtra nada, solo es poco útil). Con `exactOptionalPropertyTypes` el retorno de `create()` es una unión de tuplas; `??` da un valor por defecto, `!` solo le miente a ts. Un contrato sin cuerpo no puede expresar reglas como "rellena 0" o "visitorId no null": van en JSDoc encima del método. El contrato devuelve lo que necesita quien lo usa, no las columnas de la db. Validar cada fila con zod nada más recibirla (frontera), no arrastrar `any` hasta el return. `implements` vs `extends`: sin métodos con cuerpo en el contrato, implements (como el curso). Tener cookie ≠ haber dado like a ESTE path: liked sale de la db. Con el driver de Neon un array JS va como UN parámetro (`$1` = array entero): `IN (${arr})` compara cada path con el array completo y devuelve [] sin error; usar `= ANY(${arr})`. `count(*)` es agregado: aplasta N filas en 1; cualquier columna normal en el SELECT junto a él tiene que ir en GROUP BY (Postgres lo decide antes de mirar datos). Todo lo que va dentro de `${}` es UN valor: si el `%` del LIKE queda fuera, Postgres lo lee como operador. Con Neon serverless el coste está en el número de viajes (≈55 ms cada `sql`), no en la query: juntar queries > afinarlas. Un mismo dato tiene un nombre por capa: `visitor` (HTTP: query/cookie, lo eliges tú) → `visitorId` (DTO, camelCase) → `visitor_id` (columna, snake_case); el endpoint traduce en el borde y la datasource no sabe de dónde vino. Si un error dice SSL/TLS en local, mira `http` vs `https` en la URL antes que el código: la petición no llegó ni al handler.
+
+### 4. Set de paths válidos + errores 400/404 — 2026-10-19
+
+- Did: `src/config/valid-paths.ts` (Set de paths reales desde las colecciones); los 3 DTOs devuelven `CustomError`; ContentLikeDTO comprueba `VALID_PATHS` → 404; endpoints con `error.message` + `error.statusCode`. `wip` eliminado. Antes repasó seguridad/coste: no-store, rate limit, debounce, idempotencia.
+- Stuck on: `map(async…)` y luego `forEach(async…)` (promesas pendientes / undefined); `console.log` en un módulo que nadie importaba; `node valid-paths.ts` → `ERR_UNSUPPORTED_ESM_URL_SCHEME 'astro:'`; `if (VALID_PATHS.has(...))` sin `!` (rechazaba los reales, aceptaba los inventados); `notFound` en un error de formato de `?paths=`; `Response.json({ error })` con un `CustomError` → `{"error":{"statusCode":400}}` sin mensaje.
+- Solved by: patrón for…of con contenedor fuera del bucle (mostrado con otro ejemplo y luego las líneas); importar el módulo desde health.ts y mirar la terminal de `pnpm dev`; trazar 400 vs 404 con `Biblioteca/X` / `biblioteca/abd` / `biblioteca/abc`; probar con curl.
+- Lesson: validar en dos preguntas y en orden: ¿tiene forma? (regex → 400, el cliente escribió mal) y ¿existe? (lista blanca → 404, bien escrito pero no está); la segunda va después de normalizar porque el Set guarda paths en NFC. 404 solo cuando el recurso de la URL no existe; un valor malo en un query param (`?section=`, `?paths=`) es 400. `async` dentro de `map`/`forEach` no espera: para construir algo con `await` usa `for…of` y rellena un contenedor declarado fuera; exporta después del bucle (top-level await). Un módulo solo se ejecuta si alguien lo importa, y `astro:*` son módulos virtuales que solo existen dentro de Astro (no `node`, no `tsx`). `JSON.stringify` de un Error pierde `message` (no enumerable): devuelve `error.message` explícito. Leer cada `if` en voz alta ("si el Set TIENE el path → not found") detecta la condición invertida.
 
 ## Where it lives in the repo
 
@@ -128,7 +132,7 @@ Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4
 - `own-14-create-heart-for-c12z/likes.http`
 - `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
 - `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `astro.config.mjs`
-- `own-14-create-heart-for-c12z/src/likes/` (domain/dtos, likes.datasource.ts, infrastructure, index.ts), `src/config/regex.ts`
+- `own-14-create-heart-for-c12z/src/likes/` (domain/dtos, likes.datasource.ts, domain/errors/CustomError.ts, infrastructure, index.ts), `src/config/regex.ts`, `src/config/valid-paths.ts`
 
 ## Course references (revisar antes de pedir ayuda)
 
@@ -157,3 +161,6 @@ Pendiente: errores con código 400/404 (mini-paso F) al añadir el Set en paso 4
 - TypeScript — noUncheckedIndexedAccess: https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess (oficial)
 - Zod — Basics (parse/safeParse, z.infer): https://zod.dev/basics (oficial)
 - Zod — API (uuid, coerce, transform, refine, pipe): https://zod.dev/api (oficial)
+- MDN — Cache-Control (no-store vs no-cache): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control (oficial)
+- Postgres — Data-Modifying Statements in WITH (snapshot): https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-MODIFYING (oficial)
+- Neon — transaction() en el driver HTTP: https://neon.com/docs/serverless/serverless-driver#issue-multiple-queries-with-the-transaction-function (oficial)
