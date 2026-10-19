@@ -87,17 +87,20 @@ export class ContentLikeDTO {
 			];
 
 		/*
-			para evitar problemas con la inyección de posibles paths basura, creo
-			el VALID_PATHS que valida con astro que paths existen (no collections,
-			eso lo hago manual prqeu es más fácil y rara vez cambiará)
+			el regex (contentPathSchema) solo comprueba la FORMA del path, no que exista.
+			sin este paso, cualquier string con forma de path sería válido y el PUT
+			crearía filas basura en la db:
 
-			path basura biblioteca/abc
-			path NO basusa biblioteca/the-mom-test
+																regex   VALID_PATHS
+			biblioteca/the-mom-test   ✅        ✅        → dto
+			biblioteca/abc            ✅        ❌        → 404
+			inventada/abc             ✅        ❌        → 404
 
-			si no valido este VALID_PATHS la única validación que tengo es que la 
-			collection exista. por lo que tanto abc como the-mom-test sería paths
-			vñaidos porque contienen la collection biblioteca. para evitar eso, valido
-			el path (sería el id del contenido con el getColllection)
+			VALID_PATHS sale de las colecciones de astro (getCollection + ContentRoute.getPath),
+			la misma función que construye los links, así que solo acepta contenido real.
+			va después del safeParse porque compara el path ya decodificado y en NFC.
+
+			400 = el cliente escribió mal el path · 404 = bien escrito pero no existe
 		*/
 		if (!VALID_PATHS.has(data.path))
 			return [CustomError.notFound("content not found"), undefined];
