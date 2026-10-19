@@ -4,7 +4,6 @@ import { z } from "astro/zod";
 
 // contenido de prueba que imita las colecciones de c12z.
 // el `id` de cada entrada es el nombre del archivo sin extensión (p. ej. "the-mom-test").
-// `status` imita el estado de c12z: "wip" sirve para decidir si acepta likes.
 const schema = z.object({
 	title: z.string(),
 });
