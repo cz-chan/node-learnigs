@@ -79,6 +79,10 @@ export class NeonLikesDatasource implements LikesDatasource {
       error aquí mismo. 
       
       con pick + parse, count es number desde esta línea, nunca any. evitamos problemas.
+      y en el countRows ponemos la primera posición [0], porque al ser una array de un
+      elemento, SOLO queremos el primero, es el único que hay, si no lo pusieras, 
+      la segunda iteración del count sería sobre undefined porque countRows es tipio
+      Record<string, any>[] -> y queremos devolver el count
     */
 		const { count } = likeStatusSchema
 			.pick({ count: true })
@@ -335,7 +339,47 @@ export class NeonLikesDatasource implements LikesDatasource {
 		// devuelvo el objeto que el método espera devolevr
 		return addLikeSchema.parse({ count, liked: true, created });
 	}
+
 	async removeLike(dto: ContentLikeDTO): Promise<LikeStatusSchema> {
-		throw new Error("Method not implemented.");
+		// este método es similar al addLike, tengo que hacer lo mismo
+
+		const { path, visitorId } = dto;
+
+		if (visitorId !== null) {
+			// no hace falta hacer un const query = await sql`...` porque no vamos a querer capturar su return
+			// solo queremos que se haga para devolver después el count
+			await sql`
+        DELETE FROM likes
+          WHERE 
+            path = ${path} AND 
+            visitor_id = ${visitorId}`;
+		}
+		//! esto ⬇️ no sirve porque SIEMPRE es false
+		// si se ha borrado, debería retornar un [].length > 0
+		// const deleted = query.length > 0;
+
+		/*
+    devuelvo la nueva cantidad de likes que hay.
+
+    no se puede hacer una única consulta de DELETE y SELECT a la db por culpa del snapshot
+    de postgres, todas las partes de un WITH ven la misma foto de la tabla, la de antes de empezar.
+    El SELECT no ve lo que borró el DELETE.
+    https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-MODIFYING
+      
+    la solucióna para estas 2 consultas la aporta Neon con .transaction()
+    https://neon.com/docs/serverless/serverless-driver#issue-multiple-queries-with-the-transaction-function
+  */
+
+		const newCountRows = await sql`
+    SELECT count(*)::int AS count FROM likes WHERE path = ${path}`;
+
+		// hacemos la traducción a algo que entienda el cliente
+		const { count } = likeStatusSchema
+			.pick({ count: true })
+			.parse(newCountRows[0]); // el. [0] es imprescindible
+
+		// retornamos el schema que espera ver el cliente
+		//! OJO: el liked en removeLike, SIEMPRE es false porque si no tiene uuid es false y si lo borra tb
+		return { count, liked: false };
 	}
 }
