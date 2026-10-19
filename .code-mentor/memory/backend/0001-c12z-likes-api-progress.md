@@ -44,24 +44,22 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 3b. Adapter de likes: DTOs de entrada (los 3) + contrato (abstract class) + implementación Neon con zod
 - [x] 4. Set de paths válidos + secciones válidas (`wip` eliminado)
 - [x] 5. `GET /api/likes/:path`
-- [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses) ← actual
-- [ ] 7. `GET ?paths=` + `?section=` (los DTOs ya se hacen en 3b)
+- [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
+- [ ] 7. `GET ?paths=` + `?section=` (los DTOs ya se hacen en 3b) ← actual
 - [ ] 8a. Tú: lógica de LikeButton + LikeCount
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 
 ## Current step
 
-Paso 5 terminado (2026-10-19). Siguiente: paso 6.
+Paso 6 terminado (2026-10-19). Siguiente: paso 7.
 
-Paso 6 en curso (2026-10-19): decidido Max-Age 6 meses y cookie `Path=/api/likes` (mínimo privilegio), docs.md actualizado. PUT hecho: DTO primero → si `dto.visitorId` null → uuid + DTO nuevo (`let likeDto`) → `cookies.set` (HttpOnly, Secure, Lax, /api/likes, `COOKIE_AGE.sixMonths`) → 201/200; verificado `?visitor=hola` → 201 + set-cookie (antes 500). `COOKIE_NAME` en `config/cookies.ts`. Falta: `cookies.set` debajo del `if (!newDto)`; GET/PUT/DELETE leer `cookies.get(COOKIE_NAME.visitor)?.value` y quitar `url`; DELETE; prueba con `curl -c/-b`. Plan original:
-Paso 6 (`PUT` + `DELETE` en `[...path].ts`): decidir Max-Age (6 o 12 meses); constante compartida para el nombre de cookie `visitor`; cambiar el GET de `url.searchParams.get("visitor")` a `cookies.get(...)?.value` y quitar `url`; PUT sin cookie → `crypto.randomUUID()` + nuevo `ContentLikeDTO` + set cookie (HttpOnly, etc. según docs); `no-store` en todas las respuestas (también errores). Comentario de `[...path].ts` l.22–24 ("en qué path está el visitor") no es exacto: params.path = contenido que pide la petición, no la página del lector.
+Paso 7 (`src/pages/api/likes/index.ts`, docs l.135–210): GET con `({ url })`; `?paths=` → `LikesByPathsDTO` → `countByPaths`; `?section=` → `LikesBySectionDTO` → `countBySection`; ninguno → 400; ambos → decidir (400 o prioridad). Sin cookie. `no-store` en TODAS las respuestas, también errores (health.ts lo omite aquí). Copiar lógica de health.ts. Después: borrar health.ts antes de desplegar.
+Comentario del GET en `[...path].ts` l.10–28 aún menciona `url`/`?visitor=`/"paso 6" y "en qué path está el visitor" (no exacto: params.path = contenido pedido). `aYear` en `config/cookies.ts` sin usar.
 
 Estado del adapter (paso 3b, todo ✅ y verificado con curl contra rama dev): DTOs (`ContentLikeDTO`, `LikesByPathsDTO`, `LikesBySectionDTO`) con `create()` → `[CustomError, undefined] | [undefined, DTO]`; contrato `LikesDatasource` con JSDoc; `NeonLikesDatasource`: getStatus (count + EXISTS), countByPaths (`= ANY` + rellena 0), countBySection (`LIKE ${section + "/%"}`, sin 0), addLike (guarda null→500, INSERT ON CONFLICT RETURNING 1 → created, count después, liked true), removeLike (DELETE solo si visitorId, count fuera, liked false). health.ts = banco de pruebas con GET/PUT/DELETE por query params (BORRAR antes de desplegar).
 
 Paso 4: `src/config/valid-paths.ts` (for…of COLLECTION_KEYS → `await getCollection` → `ContentRoute.getPath` → `ReadonlySet`). ContentLikeDTO: 1º forma (regex) → 400, 2º `!VALID_PATHS.has(data.path)` → 404. `?section=`/`?paths=` siempre 400 (parámetros, no recursos); `?paths=` NO filtra contra el Set (solo lectura, max 50). `wip` eliminado. docs.md actualizado (PUT/DELETE 404, seguridad l.397, decisión wip). Verificado: GET/PUT/DELETE `biblioteca/abd` → 404 sin escribir; the-mom-test 200; Biblioteca/X 400; ñ 200.
 Comentario de content-like.dto.ts reescrito (commit 0c8457e).
-
-Paso 5 (cerrado): decode quitado de `contentPathSchema` (params y searchParams ya llegan decodificados). GET lee `?visitor=` por ahora; en el paso 6 pasa a cookie.
 
 Opcional: addLike/removeLike en 1 viaje (CTE con resta `count − filas insertadas/borradas` por el snapshot, o `sql.transaction` midiendo si es 1 petición HTTP). El comentario de removeLike dice "no se puede en una consulta": falso.
 Infra dev: `astro.config.mjs` `server: { host: '127.0.0.1' }` (Bruno → ECONNREFUSED con [::1]).
@@ -69,8 +67,6 @@ Infra dev: `astro.config.mjs` `server: { host: '127.0.0.1' }` (Bruno → ECONNRE
 Decidido (2026-10-16): PUT sin cookie → el endpoint (capa HTTP, backend) genera el uuid con `crypto.randomUUID()` y crea un `ContentLikeDTO` nuevo con él; `addLike` recibe ese DTO y Neon lanza error si `visitorId` es null. Tipos de salida en `domain/schema/likes.schemas.ts`. Los 0 de `?paths=` los rellena la datasource: el contrato promete "un número por cada path pedido" (`?section=` no rellena: no hay lista con la que comparar). docs l.161 actualizado.
 
 Decidido (2026-10-17): `countBySection` NO rellena 0 (opción A): la datasource solo ve filas de la db, no sabe qué contenidos tiene la sección; el front hace `counts[path] ?? 0` con la lista que ya pinta. Descartado B (rellenar en back con el Set del paso 4).
-
-Pendiente paso 6: el nombre de la cookie (`visitor`, docs l.108) en una constante compartida, usada al leer (`cookies.get`) y al crear (PUT). Hoy `health.ts` lee `?visitor=` (query param), no cookie.
 
 Pendiente paso 8a (decidir antes de escribir LikeButton): petición en vuelo + nuevo click. El debounce (docs l.335) agrupa clicks antes de enviar, pero si el lector pulsa mientras un PUT/DELETE aún no ha respondido, pueden llegar desordenados (PUT lento llega después del DELETE → db con like, lector ve 🤍). Opciones: A) una sola petición en vuelo: no enviar hasta que responda la anterior; al responder, comparar estado final vs confirmado y enviar si difieren. B) aceptarlo como el caso de error de docs l.339 (raro; se corrige al recargar). Si se elige, actualizar docs.md.
 
@@ -135,13 +131,20 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Solved by: explicación del context de Astro (un objeto: url, params, cookies…) y que el nombre sale del archivo `[...path]`; tabla de qué objetos de zod tienen qué métodos; curl con `-I`.
 - Lesson: el handler de Astro recibe un objeto (context) y desestructuras lo que necesitas: `params` (segmentos de la ruta, el nombre lo pone el archivo `[...x]`), `url`, `cookies`. `params` y `searchParams.get` ya llegan decodificados; `url.pathname` no. Decodificar dos veces es un bug (`%2574` → `t`): decodifica una vez, en el borde, y saber quién lo hace. NFC sigue haciendo falta porque decodificar no unifica ñ compuesta/descompuesta. En zod cada método devuelve otro tipo de schema: tras `.transform` ya no hay `.regex()`, por eso `.pipe(z.string()…)`; y el orden importa (NFC antes del regex). El path va en la ruta porque es el recurso (GET/PUT/DELETE sobre la misma URL); filtros (`?section=`, `?paths=`) van en query → `index.ts` con `url`. "Todas las respuestas" incluye los errores: compruébalo con `curl -I`.
 
+### 6. PUT + DELETE con cookie — 2026-10-19
+
+- Did: Max-Age 6 meses y `Path=/api/likes` decididos (docs.md l.59, 238, 244, 401, 466). `config/cookies.ts` (`COOKIE_NAME`, `COOKIE_AGE`). GET/PUT/DELETE leen `cookies.get(COOKIE_NAME.visitor)?.value`. PUT: DTO → si `dto.visitorId` null → `randomUUID()` + DTO nuevo (`let likeDto`) → `cookies.set` (HttpOnly, Secure, Lax) tras el check → `addLike` → 201/200. DELETE → `removeLike`, sin set. `contentPathSchema` con "path is required". Verificado con `curl -c/-b`: PUT 201+cookie → GET liked:true → PUT 200 sin cookie → DELETE liked:false (idempotente) → `abd` 404; `no-store` en todo; `astro check` 0 errores.
+- Stuck on: pensaba que una cookie mala debía dar 400; no veía por qué validar antes de generar el uuid; creía que el DTO lanzaba error con un uuid malo (es `.catch(null)`); reasignaba la variable local `visitorId` y pasaba el DTO viejo a `addLike` (500); creía que `readonly` impedía leer `dto.path`; `{ dto.path }` sin clave; `COOKIE_AGE` sin export (ReferenceError → 500); faltaba `secure`; `cookies.set` en el GET.
+- Solved by: traza de "hola" por el código de health.ts (el `if null` va antes de que el DTO limpie); tabla de `.catch(null)` de su propio DTO; `public readonly` = leer sí, escribir no; atajo `{ path }` = `{ path: path }`; curl `-i`/`-c`/`-b`.
+- Lesson: el DTO es un filtro: mete el valor crudo y usa solo lo que sale; las decisiones (¿hay uuid?) se toman sobre `dto.x`, nunca sobre el valor crudo, o compruebas antes de que se limpie. Cambiar una variable local no cambia un objeto ya creado: si el DTO es inmutable, crea otro y pasa ESE. Una cookie basura no es un 400 (el lector no puede arreglarla, es HttpOnly): trátala como "sin cookie" y sobrescríbela con Set-Cookie. Solo el PUT escribe la cookie; GET y DELETE solo leen (privacidad: la cookie nace del clic). Efectos secundarios (cookies.set) después de las comprobaciones. `Path` de la cookie = mínimo privilegio, y cambiarlo después crea una segunda cookie: decídelo antes de desplegar. Un `ReferenceError` en un endpoint sale como 500 HTML: mira imports/exports antes que la lógica.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
 - `own-14-create-heart-for-c12z/src/content.config.ts`, `src/content/**`, `src/config/`
 - `own-14-create-heart-for-c12z/likes.http`
 - `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
-- `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `astro.config.mjs`
+- `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `src/pages/api/likes/[...path].ts`, `src/config/cookies.ts`, `astro.config.mjs`
 - `own-14-create-heart-for-c12z/src/likes/` (domain/dtos, likes.datasource.ts, domain/errors/CustomError.ts, infrastructure, index.ts), `src/config/regex.ts`, `src/config/valid-paths.ts`
 
 ## Course references (revisar antes de pedir ayuda)
@@ -173,4 +176,7 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Zod — API (uuid, coerce, transform, refine, pipe): https://zod.dev/api (oficial)
 - MDN — Cache-Control (no-store vs no-cache): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control (oficial)
 - Postgres — Data-Modifying Statements in WITH (snapshot): https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-MODIFYING (oficial)
+- Astro — Endpoints (params, rutas dinámicas): https://docs.astro.build/en/guides/endpoints/#params-and-dynamic-routing (oficial)
+- Astro — cookies.get/set y opciones: https://docs.astro.build/en/reference/api-reference/#cookies (oficial)
+- MDN — Object initializer (shorthand `{ a }`): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Object_initializer#property_definitions (oficial)
 - Neon — transaction() en el driver HTTP: https://neon.com/docs/serverless/serverless-driver#issue-multiple-queries-with-the-transaction-function (oficial)
