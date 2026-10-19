@@ -216,3 +216,30 @@ export const PUT: APIRoute = async ({ url }) => {
                 false → 200
 	*/
 };
+
+export const DELETE: APIRoute = async ({ url }) => {
+	// DELETE al igual que PUT necesita el path y el visitor de la cookie
+	const path = url.searchParams.get("path");
+	const visitorId = url.searchParams.get("visitor");
+
+	// esto no es necesario (ni tp estaría bien aquí) porqeu el método removeLike
+	// ya hace la vallidación del null y aquí al no tener que crear un uuid
+	// solo devuelve la cantidad de likes
+	// if (visitorId === null) {
+	// 	return Response.json({}, { status: 200 });
+	// }
+
+	const [error, dto] = ContentLikeDTO.create({
+		path,
+		visitorId,
+	});
+
+	if (!dto) return Response.json({ error }, { status: 400 });
+
+	const status = await likesDatasource.removeLike(dto);
+
+	return Response.json(status, {
+		status: 200,
+		headers: { "Cache-Control": "no-store" },
+	});
+};
