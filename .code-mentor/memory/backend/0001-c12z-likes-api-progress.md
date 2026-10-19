@@ -43,22 +43,25 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 3. `DATABASE_URL` en astro:env + conexión `@neondatabase/serverless`
 - [x] 3b. Adapter de likes: DTOs de entrada (los 3) + contrato (abstract class) + implementación Neon con zod
 - [x] 4. Set de paths válidos + secciones válidas (`wip` eliminado)
-- [ ] 5. `GET /api/likes/:path` ← actual
-- [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses)
+- [x] 5. `GET /api/likes/:path`
+- [ ] 6. `PUT` + `DELETE` con cookie (decidir antes: Max-Age 6 o 12 meses) ← actual
 - [ ] 7. `GET ?paths=` + `?section=` (los DTOs ya se hacen en 3b)
 - [ ] 8a. Tú: lógica de LikeButton + LikeCount
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 
 ## Current step
 
-Paso 4 terminado (2026-10-19). Siguiente: paso 5.
+Paso 5 terminado (2026-10-19). Siguiente: paso 6.
 
-Paso 5 (`GET /api/likes/:path`, docs l.459): crear `src/pages/api/likes/[...path].ts` con `prerender = false`; el path sale de `params.path` (ruta) en vez de `?path=`; misma lógica que el GET `?path=` de health.ts (DTO → `error.statusCode` → `getStatus` → `no-store`). La cookie se lee en el paso 6; hasta entonces visitor puede seguir llegando por query para probar. Pregunta a resolver al empezar: ¿qué da `params.path` con `behavior/dise%C3%B1o` (ya decodificado o no)? → probarlo, el DTO decodifica igual.
+Paso 6 en curso (2026-10-19): decidido Max-Age 6 meses y cookie `Path=/api/likes` (mínimo privilegio), docs.md actualizado. PUT hecho: DTO primero → si `dto.visitorId` null → uuid + DTO nuevo (`let likeDto`) → `cookies.set` (HttpOnly, Secure, Lax, /api/likes, `COOKIE_AGE.sixMonths`) → 201/200; verificado `?visitor=hola` → 201 + set-cookie (antes 500). `COOKIE_NAME` en `config/cookies.ts`. Falta: `cookies.set` debajo del `if (!newDto)`; GET/PUT/DELETE leer `cookies.get(COOKIE_NAME.visitor)?.value` y quitar `url`; DELETE; prueba con `curl -c/-b`. Plan original:
+Paso 6 (`PUT` + `DELETE` en `[...path].ts`): decidir Max-Age (6 o 12 meses); constante compartida para el nombre de cookie `visitor`; cambiar el GET de `url.searchParams.get("visitor")` a `cookies.get(...)?.value` y quitar `url`; PUT sin cookie → `crypto.randomUUID()` + nuevo `ContentLikeDTO` + set cookie (HttpOnly, etc. según docs); `no-store` en todas las respuestas (también errores). Comentario de `[...path].ts` l.22–24 ("en qué path está el visitor") no es exacto: params.path = contenido que pide la petición, no la página del lector.
 
 Estado del adapter (paso 3b, todo ✅ y verificado con curl contra rama dev): DTOs (`ContentLikeDTO`, `LikesByPathsDTO`, `LikesBySectionDTO`) con `create()` → `[CustomError, undefined] | [undefined, DTO]`; contrato `LikesDatasource` con JSDoc; `NeonLikesDatasource`: getStatus (count + EXISTS), countByPaths (`= ANY` + rellena 0), countBySection (`LIKE ${section + "/%"}`, sin 0), addLike (guarda null→500, INSERT ON CONFLICT RETURNING 1 → created, count después, liked true), removeLike (DELETE solo si visitorId, count fuera, liked false). health.ts = banco de pruebas con GET/PUT/DELETE por query params (BORRAR antes de desplegar).
 
 Paso 4: `src/config/valid-paths.ts` (for…of COLLECTION_KEYS → `await getCollection` → `ContentRoute.getPath` → `ReadonlySet`). ContentLikeDTO: 1º forma (regex) → 400, 2º `!VALID_PATHS.has(data.path)` → 404. `?section=`/`?paths=` siempre 400 (parámetros, no recursos); `?paths=` NO filtra contra el Set (solo lectura, max 50). `wip` eliminado. docs.md actualizado (PUT/DELETE 404, seguridad l.397, decisión wip). Verificado: GET/PUT/DELETE `biblioteca/abd` → 404 sin escribir; the-mom-test 200; Biblioteca/X 400; ñ 200.
-Pendiente del usuario: reescribir el comentario de content-like.dto.ts (l.89–101: decía "inyección" y que antes se validaba la colección; solo se validaba la forma).
+Comentario de content-like.dto.ts reescrito (commit 0c8457e).
+
+Paso 5 (cerrado): decode quitado de `contentPathSchema` (params y searchParams ya llegan decodificados). GET lee `?visitor=` por ahora; en el paso 6 pasa a cookie.
 
 Opcional: addLike/removeLike en 1 viaje (CTE con resta `count − filas insertadas/borradas` por el snapshot, o `sql.transaction` midiendo si es 1 petición HTTP). El comentario de removeLike dice "no se puede en una consulta": falso.
 Infra dev: `astro.config.mjs` `server: { host: '127.0.0.1' }` (Bruno → ECONNREFUSED con [::1]).
@@ -124,6 +127,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Stuck on: `map(async…)` y luego `forEach(async…)` (promesas pendientes / undefined); `console.log` en un módulo que nadie importaba; `node valid-paths.ts` → `ERR_UNSUPPORTED_ESM_URL_SCHEME 'astro:'`; `if (VALID_PATHS.has(...))` sin `!` (rechazaba los reales, aceptaba los inventados); `notFound` en un error de formato de `?paths=`; `Response.json({ error })` con un `CustomError` → `{"error":{"statusCode":400}}` sin mensaje.
 - Solved by: patrón for…of con contenedor fuera del bucle (mostrado con otro ejemplo y luego las líneas); importar el módulo desde health.ts y mirar la terminal de `pnpm dev`; trazar 400 vs 404 con `Biblioteca/X` / `biblioteca/abd` / `biblioteca/abc`; probar con curl.
 - Lesson: validar en dos preguntas y en orden: ¿tiene forma? (regex → 400, el cliente escribió mal) y ¿existe? (lista blanca → 404, bien escrito pero no está); la segunda va después de normalizar porque el Set guarda paths en NFC. 404 solo cuando el recurso de la URL no existe; un valor malo en un query param (`?section=`, `?paths=`) es 400. `async` dentro de `map`/`forEach` no espera: para construir algo con `await` usa `for…of` y rellena un contenedor declarado fuera; exporta después del bucle (top-level await). Un módulo solo se ejecuta si alguien lo importa, y `astro:*` son módulos virtuales que solo existen dentro de Astro (no `node`, no `tsx`). `JSON.stringify` de un Error pierde `message` (no enumerable): devuelve `error.message` explícito. Leer cada `if` en voz alta ("si el Set TIENE el path → not found") detecta la condición invertida.
+
+### 5. GET /api/likes/:path — 2026-10-19
+
+- Did: `src/pages/api/likes/[...path].ts` con `({ url, params })`: `params.path` + `?visitor=` → `ContentLikeDTO` → `getStatus` → `no-store` (también en errores). Quitado `decodeURIComponent` de `contentPathSchema` (queda NFC → `.pipe(regex)`). Verificado: 200 (liked true/false tras PUT/DELETE de prueba), n+◌̃ 200, `biblioteca/abd` 404, `Biblioteca/X` 400, `no-store` en las tres.
+- Stuck on: probó `url.pathname` en vez de `params.path` (codificado y con prefijo); no sabía de dónde salía `params`; quitó el `.pipe` y puso `.regex()` tras `.transform` (módulo roto → 500 en todo); error sin `no-store`.
+- Solved by: explicación del context de Astro (un objeto: url, params, cookies…) y que el nombre sale del archivo `[...path]`; tabla de qué objetos de zod tienen qué métodos; curl con `-I`.
+- Lesson: el handler de Astro recibe un objeto (context) y desestructuras lo que necesitas: `params` (segmentos de la ruta, el nombre lo pone el archivo `[...x]`), `url`, `cookies`. `params` y `searchParams.get` ya llegan decodificados; `url.pathname` no. Decodificar dos veces es un bug (`%2574` → `t`): decodifica una vez, en el borde, y saber quién lo hace. NFC sigue haciendo falta porque decodificar no unifica ñ compuesta/descompuesta. En zod cada método devuelve otro tipo de schema: tras `.transform` ya no hay `.regex()`, por eso `.pipe(z.string()…)`; y el orden importa (NFC antes del regex). El path va en la ruta porque es el recurso (GET/PUT/DELETE sobre la misma URL); filtros (`?section=`, `?paths=`) van en query → `index.ts` con `url`. "Todas las respuestas" incluye los errores: compruébalo con `curl -I`.
 
 ## Where it lives in the repo
 
