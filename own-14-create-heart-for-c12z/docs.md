@@ -235,13 +235,13 @@ Cookie: visitor=abcd-1234-...
 la misma forma que el GET de un contenido, para que el frontend trate igual las dos respuestas. si el lector no tenía cookie, la respuesta incluye además:
 
 ```http
-Set-Cookie: visitor=<uuid nuevo>; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=15552000
+Set-Cookie: visitor=<uuid nuevo>; HttpOnly; Secure; SameSite=Lax; Path=/api/likes; Max-Age=15552000
 ```
 
 - HttpOnly: el javascript de la página no puede leerla.
 - Secure: solo viaja por https.
 - SameSite=Lax: no se envía en peticiones que vienen de otras webs.
-- Path=/api: solo viaja a la api, no al pedir html o imágenes.
+- Path=/api/likes: solo viaja a los endpoints de likes, no al pedir html o imágenes ni a otros endpoints de `/api` (mínimo privilegio: la cookie va solo donde se usa). si otro endpoint la necesitara, se amplía a propósito, sabiendo que las cookies con el path viejo habría que borrarlas.
 - Max-Age: 6 meses (15552000 s = 180 días)
 
 **idempotencia**
@@ -398,7 +398,7 @@ si una petición de dar o quitar like falla, el corazón se queda como el lector
 
 - **privacidad**
 
-  lo único que guardo de cada lector es un uuid aleatorio, junto al path que le gustó y la fecha. no guardo ip, email, nombre ni nada que lo identifique fuera de mi web. la cookie visitor no existe hasta que el lector da su primer like, solo se envía a /api y dura 6 meses. no la comparto con nadie ni la uso para nada más que saber si ese lector ya dio like.
+  lo único que guardo de cada lector es un uuid aleatorio, junto al path que le gustó y la fecha. no guardo ip, email, nombre ni nada que lo identifique fuera de mi web. la cookie visitor no existe hasta que el lector da su primer like, solo se envía a /api/likes y dura 6 meses. no la comparto con nadie ni la uso para nada más que saber si ese lector ya dio like.
 
   en europa, la directiva de cookies (en españa, el art. 22.2 de la LSSI) exime de pedir consentimiento a las cookies estrictamente necesarias para un servicio que el usuario pide expresamente. en este caso el lector la pide al hacer clic en el corazón, así que entiendo que no necesita banner.
 
