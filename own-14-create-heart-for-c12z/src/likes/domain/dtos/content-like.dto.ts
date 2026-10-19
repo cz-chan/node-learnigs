@@ -1,5 +1,6 @@
 import { z } from "astro/zod";
 import { contentPathSchema } from "./shared/content-path.schema.ts";
+import { CustomError } from "../errors/CustomError.ts";
 /*
   este DTO sirve para los tres endpoints que actúan sobre un contenido concreto,
   porque reciben exactamente la misma entrada:
@@ -60,7 +61,7 @@ export class ContentLikeDTO {
 
 	static create(
 		input: unknown,
-	): [string, undefined] | [undefined, ContentLikeDTO] {
+	): [CustomError, undefined] | [undefined, ContentLikeDTO] {
 		// static create(input: unknown): [string?, ContentLikeDTO?] {
 
 		// el input tiene que ser de tipo likeSchema
@@ -71,7 +72,7 @@ export class ContentLikeDTO {
       por cula de (o gracias a) exactOptionalPropertyTypes en el tsconfig,
       Type '[string | undefined]' is not assignable to type '[string?, ContentLikeDTO?]'
       por lo que en vez de poner como tipo de output a crear [string?, ContentLikeDTO?]
-      tengo que poner [string, undefined] | [undefined, ContentLikeDTO]
+      tengo que poner [CustomError, undefined] | [undefined, ContentLikeDTO]
     */
 
 		// if (!success || !data) return ...
@@ -79,7 +80,10 @@ export class ContentLikeDTO {
 		// sales por ese return. Cuando es true, zod garantiza que data existe
 
 		if (!success)
-			return [error.issues[0]?.message ?? "invalid input", undefined];
+			return [
+				CustomError.badRequest(error.issues[0]?.message ?? "invalid input"),
+				undefined,
+			];
 
 		return [undefined, new ContentLikeDTO(data)];
 	}

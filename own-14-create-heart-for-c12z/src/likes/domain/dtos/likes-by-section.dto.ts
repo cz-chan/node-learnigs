@@ -14,6 +14,7 @@
 import { z } from "astro/zod";
 import { contentPathSchema } from "./shared/content-path.schema.ts";
 import { COLLECTION_SECTIONS } from "../../../config/collection-keys.ts";
+import { CustomError } from "../errors/CustomError.ts";
 
 const sectionSchema = z.object({
 	section: z
@@ -58,14 +59,16 @@ export class LikesBySectionDTO {
 
 	static create(
 		input: unknown,
-	): [string, undefined] | [undefined, LikesBySectionDTO] {
+	): [CustomError, undefined] | [undefined, LikesBySectionDTO] {
 		const output = sectionSchema.safeParse(input);
 		const { data, success, error } = output;
 
 		if (!success)
 			return [
-				error.issues[0]?.message ??
-					"invalid input. data must be a valid section.",
+				CustomError.badRequest(
+					error.issues[0]?.message ??
+						"invalid input. data must be a valid section.",
+				),
 				undefined,
 			];
 

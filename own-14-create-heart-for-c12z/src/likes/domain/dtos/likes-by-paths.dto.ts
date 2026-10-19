@@ -8,6 +8,7 @@
 
 import { z } from "astro/zod";
 import { contentPathSchema } from "./shared/content-path.schema.ts";
+import { CustomError } from "../errors/CustomError.ts";
 
 const pathsSchema = z.object({
 	paths: z
@@ -30,16 +31,20 @@ export class LikesByPathsDTO {
 
 	static create(
 		input: unknown,
-	): [string, undefined] | [undefined, LikesByPathsDTO] {
+	): [CustomError, undefined] | [undefined, LikesByPathsDTO] {
 		// tenemos que hacer que el input satisfaga el schema de zod por lo que le decimos que
 		// es obligatorio que parsee ese input a un const output: z.ZodSafeParseResult<{paths: string[];}>
 		const output = pathsSchema.safeParse(input);
+
 		const { success, data, error } = output;
 
 		if (!success)
 			return [
-				error.issues[0]?.message ??
-					"invalid input. data must be a valid paths.",
+				// si no saco el mensaje de error siermpe será genérico
+				CustomError.badRequest(
+					error.issues[0]?.message ??
+						"invalid input. data must be a valid paths.",
+				),
 				undefined,
 			];
 

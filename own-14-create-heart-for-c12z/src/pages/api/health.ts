@@ -109,14 +109,22 @@ export const GET: APIRoute = async ({ url }) => {
 		const [error, dto] = LikesBySectionDTO.create({ section });
 		//! OJO: SI EL DTO PIDE SENTION (en singular), NO PUEDO PASAR SECTIONS (en plural)
 		//! aunque sea el mismo dato (string)
-		if (!dto) return Response.json({ error }, { status: 400 });
+		if (!dto)
+			return Response.json(
+				{ error: error.message },
+				{ status: error.statusCode },
+			);
 		return Response.json(await likesDatasource.countBySection(dto));
 	}
 
 	// ======= query para ?paths=
 	if (paths !== null) {
 		const [error, dto] = LikesByPathsDTO.create({ paths });
-		if (!dto) return Response.json({ error }, { status: 400 });
+		if (!dto)
+			return Response.json(
+				{ error: error.message },
+				{ status: error.statusCode },
+			);
 		return Response.json(await likesDatasource.countByPaths(dto));
 	}
 
@@ -125,7 +133,11 @@ export const GET: APIRoute = async ({ url }) => {
 	// 1. leer los params (si no vienen → null)
 	// 2. validar con el DTO, igual que hará el endpoint real
 	const [error, dto] = ContentLikeDTO.create({ path, visitorId });
-	if (!dto) return Response.json({ error }, { status: 400 });
+	if (!dto)
+		return Response.json(
+			{ error: error.message },
+			{ status: error.statusCode },
+		);
 
 	// 3. llamar al contrato (no a Neon ni a sql)
 	const status = await likesDatasource.getStatus(dto);
@@ -156,7 +168,8 @@ export const PUT: APIRoute = async ({ url }) => {
 				path,
 				visitorId: crypto.randomUUID(),
 			});
-			if (!dto) return Response.json({ error }, { status: 400 });
+			if (!dto) return Response.json({ error: error.message },
+			{ status: error.statusCode },);
 			return Response.json(await likesDatasource.addLike(dto), {
 				headers: { "Cache-Control": "no-store" },
 			});
@@ -173,7 +186,11 @@ export const PUT: APIRoute = async ({ url }) => {
 		visitorId,
 	});
 
-	if (!dto) return Response.json({ error }, { status: 400 });
+	if (!dto)
+		return Response.json(
+			{ error: error.message },
+			{ status: error.statusCode },
+		);
 
 	// cojo la petición que devuelve el addLike: { count, liked: true, created }
 	const result = await likesDatasource.addLike(dto);
@@ -234,7 +251,11 @@ export const DELETE: APIRoute = async ({ url }) => {
 		visitorId,
 	});
 
-	if (!dto) return Response.json({ error }, { status: 400 });
+	if (!dto)
+		return Response.json(
+			{ error: error.message },
+			{ status: error.statusCode },
+		);
 
 	const status = await likesDatasource.removeLike(dto);
 
