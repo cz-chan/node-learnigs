@@ -163,7 +163,7 @@ se admiten como máximo 50 paths por petición (la home muestra como mucho 28), 
 
 **errores**
 
-- 400 si no se envía ningún path, si hay más de 50 o si alguno tiene un formato inválido.
+- 400 si no se envía ningún path, si hay más de 50 o si alguno tiene un formato inválido. también 400 si llega cualquier otro parámetro en el query (incluido `section` y `paths` a la vez): solo se acepta lo que la api permite.
 - 500 si la base de datos no responde.
 
 si esta petición falla, los listados se muestran con el corazón relleno (filled) pero sin contador.
@@ -205,7 +205,7 @@ al igual que el endpoint de la home, la respuesta es la misma para todos los lec
 
 **errores**
 
-- 400 si no se envía la sección o no está en la lista de secciones válidas.
+- 400 si no se envía la sección o no está en la lista de secciones válidas. también 400 si llega cualquier otro parámetro en el query (incluido `section` y `paths` a la vez): solo se acepta lo que la api permite.
 - 500 si la base de datos no responde.
 
 si esta petición falla, los contenidos se muestran con el corazón relleno (filled) pero sin contador.
