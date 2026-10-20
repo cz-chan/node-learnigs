@@ -334,6 +334,8 @@ al pulsar, el corazón y el contador cambian al momento, sin esperar al servidor
 
 las peticiones se agrupan con un debounce de 1s: cada click reinicia la espera. cuando el lector deja de pulsar, se compara el estado final con el último confirmado por el servidor. si es distinto, se envía un PUT o un DELETE. si es igual no se hace nada.
 
+solo hay una petición de dar o quitar like en vuelo a la vez. el debounce no basta: si el lector pulsa mientras un PUT aún no ha respondido, el DELETE siguiente podría llegar antes a la db y dejarla con like mientras el lector ve el corazón vacío (http no garantiza el orden de llegada). por eso, si al acabar el debounce hay una petición sin responder, no se envía nada. cuando responde, su `liked` pasa a ser el último estado confirmado y se vuelve a comparar con el que ve el lector: si son distintos, se envía una sola petición con el estado final. si la petición falla, no se reintenta sola (ver el párrafo de errores): solo un nuevo click vuelve a comparar.
+
 el PUT puede responder 201 o 200; el frontend trata como éxito cualquier respuesta 2xx (`res.ok`), no solo un código concreto.
 
 si una petición de dar o quitar like falla, el corazón se queda como el lector lo dejó y no se muestra ningún error y su estado real se recupera al recargar la página. acepto que, en ese caso, el lector crea que su like se ha guardado cuando no es así, porque es poco frecuente y un mensaje de error en un botón de like empeora más la experiencia de lo que aporta.
@@ -342,7 +344,7 @@ si una petición de dar o quitar like falla, el corazón se queda como el lector
 
 - **feedback**: al dar like aparece un momento el texto "yuju!" y al quitarlo, "ouch!" (imagina a Homer Simpson). aparece al pulsar, no al responder el servidor, para ser coherente con la actualización optimista. dura 1/1.5s.
 
-- **cerrar la página antes de enviar**: si el lector pulsa y cierra la pestaña antes de que pase el segundo del debounce, se envía lo pendiente al salir de la página (`pagehide` con `keepalive`).
+- **cerrar la página antes de enviar**: si el lector pulsa y cierra la pestaña antes de que pase el segundo del debounce, se envía lo pendiente al salir de la página (`pagehide` con `keepalive`). se envía aunque haya una petición en vuelo: al cerrar no se puede esperar su respuesta, así que en ese caso concreto acepto que puedan llegar desordenadas. si en ese momento no hay conexión, la petición falla y el like no se guarda: `keepalive` solo mantiene viva la petición al cerrar la página, no la entrega sin red.
 
 - **listados**: los listados usan `LikeCount`: corazón relleno y el total, sin interacción. la página hace una única petición para todos sus contenidos (la home con `?paths=`, las secciones con `?section=`) y reparte los totales. en el caso de que haya contenidos que no aparecen en la respuesta tendrán 0 likes.
 
