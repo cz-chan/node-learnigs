@@ -1,0 +1,36 @@
+---
+import Heart from "./Heart.astro";
+
+// solo el path: el total lo pide el navegador al cargar (la web es estática)
+type Props = { path: string };
+const { path } = Astro.props;
+---
+
+<span class="like-count" data-like-count data-path={path}>
+	<Heart />
+	<span data-count></span>
+</span>
+
+<style>
+	.like-count :global(.heart path) {
+		fill: currentColor;
+	}
+</style>
+
+<script>
+	// ===== UI (yo) =====
+	// pinta el total de un LikeCount. null = sin número (error al cargar o aún cargando)
+	function renderCount(el: HTMLElement, count: number | null) {
+		const countEl = el.querySelector<HTMLElement>("[data-count]");
+		if (countEl) countEl.textContent = count === null ? "" : String(count);
+	}
+
+	// ===== lógica (TÚ) =====
+	// este script se ejecuta UNA vez por página, aunque haya 28 LikeCount.
+	// - todos los LikeCount: document.querySelectorAll<HTMLElement>("[data-like-count]")
+	// - su path: el.dataset.path
+	// - página de sección: <main data-likes-section="biblioteca">  → ?section=
+	//   home: <main> sin ese atributo                              → ?paths=
+	// - pintar: renderCount(el, n)  ·  error: renderCount(el, null) en todos
+	void renderCount;
+</script>

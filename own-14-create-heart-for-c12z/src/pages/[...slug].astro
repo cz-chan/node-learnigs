@@ -1,0 +1,73 @@
+---
+// páginas de prueba: una por contenido (/biblioteca/the-mom-test) y una por sección (/biblioteca)
+import { getCollection } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import LikeButton from "../components/LikeButton.astro";
+import LikeCount from "../components/LikeCount.astro";
+import {
+	COLLECTION_KEYS,
+	COLLECTION_SECTIONS,
+	ContentRoute,
+} from "../config/collection-keys.ts";
+
+type Item = { title: string; path: string; link: string };
+type Props =
+	| { kind: "content"; title: string; path: string }
+	| { kind: "section"; title: string; section: string; items: Item[] };
+
+export async function getStaticPaths() {
+	const routes = [];
+
+	for (const key of COLLECTION_KEYS) {
+		const entries = await getCollection(key);
+		const section = COLLECTION_SECTIONS[key];
+
+		const items = entries.map((entry) => ({
+			title: entry.data.title,
+			path: ContentRoute.getPath(entry),
+			link: ContentRoute.getLink(entry),
+		}));
+
+		routes.push({
+			params: { slug: section },
+			props: { kind: "section", title: section, section, items },
+		});
+
+		for (const item of items) {
+			routes.push({
+				params: { slug: item.path },
+				props: { kind: "content", title: item.title, path: item.path },
+			});
+		}
+	}
+
+	return routes;
+}
+
+const props = Astro.props as Props;
+---
+
+<Layout title={props.title}>
+	{
+		props.kind === "content" ? (
+			<main>
+				<h1>{props.title}</h1>
+				<p>Contenido de prueba.</p>
+				{/* el path sale de ContentRoute.getPath: el mismo que valida y guarda la api */}
+				<LikeButton path={props.path} />
+			</main>
+		) : (
+			// data-likes-section → LikeCount pide ?section= en vez de ?paths=
+			<main data-likes-section={props.section}>
+				<h1>{props.section}</h1>
+				<ul>
+					{props.items.map((item) => (
+						<li>
+							<a href={item.link}>{item.title}</a> <LikeCount path={item.path} />
+						</li>
+					))}
+				</ul>
+			</main>
+		)
+	}
+</Layout>

@@ -1,0 +1,84 @@
+---
+import Heart from "./Heart.astro";
+
+// solo el path: liked y count dependen de la cookie del lector → los pide el navegador
+type Props = { path: string };
+const { path } = Astro.props;
+---
+
+<button
+	type="button"
+	class="like-button"
+	data-like-button
+	data-path={path}
+	aria-pressed="false"
+	aria-label="me gusta"
+>
+	<Heart />
+	<span data-count></span>
+	<span class="feedback" data-feedback aria-hidden="true"></span>
+</button>
+
+<style>
+	.like-button {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.3rem 0.6rem;
+		border: 1px solid #ddd;
+		border-radius: 999px;
+		background: none;
+		font: inherit;
+		cursor: pointer;
+	}
+	/* relleno solo con like: el estado vive en aria-pressed, no en una clase */
+	.like-button[aria-pressed="true"] :global(.heart path) {
+		fill: currentColor;
+	}
+	.feedback {
+		position: absolute;
+		left: 100%;
+		margin-left: 0.5rem;
+		font-size: 0.85rem;
+		opacity: 0;
+		transition: opacity 0.2s;
+		white-space: nowrap;
+	}
+	.feedback.visible {
+		opacity: 1;
+	}
+</style>
+
+<script>
+	// ===== UI (yo) =====
+	type LikeView = { liked: boolean; count: number | null }; // count null = sin número
+
+	// pinta el botón entero a partir del estado que ve el lector
+	function render(button: HTMLButtonElement, view: LikeView) {
+		button.setAttribute("aria-pressed", String(view.liked));
+		const countEl = button.querySelector<HTMLElement>("[data-count]");
+		if (countEl) countEl.textContent = view.count === null ? "" : String(view.count);
+	}
+
+	// "yuju!" / "ouch!" al pulsar (no al responder: va con la actualización optimista)
+	const feedbackTimers = new WeakMap<HTMLButtonElement, number>();
+	function showFeedback(button: HTMLButtonElement, liked: boolean) {
+		const el = button.querySelector<HTMLElement>("[data-feedback]");
+		if (!el) return;
+		el.textContent = liked ? "yuju!" : "ouch!";
+		el.classList.add("visible");
+		clearTimeout(feedbackTimers.get(button));
+		feedbackTimers.set(
+			button,
+			window.setTimeout(() => el.classList.remove("visible"), 1200),
+		);
+	}
+
+	// ===== lógica (TÚ) =====
+	// todos los botones: document.querySelectorAll<HTMLButtonElement>("[data-like-button]")
+	// su path: button.dataset.path
+	// pintar: render(button, { liked, count })  ·  al pulsar: showFeedback(button, liked)
+	void render;
+	void showFeedback;
+</script>
