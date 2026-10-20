@@ -424,6 +424,8 @@ el tercero, es una idea que he cogido de [alen lobeiras](https://alenlobeiras.co
 
 además, si el tráfico crece, añadiría caché corta en el cdn a los endpoints de listados (`s-maxage` de unos segundos) para ahorrar consultas a neon. para que el lector que acaba de dar like vea su cambio, durante esos segundos el frontend pediría el listado con un parámetro extra (`&fresh=<timestamp>`) que se salta la copia cacheada.
 
+también me gustaría que en los listados (home y secciones) el lector viera a qué contenidos ya les dio like: el corazón relleno solo en los suyos y vacío en el resto, junto al total. no sería un botón (en los listados se sigue sin poder dar like), solo la visualización. ahora no lo hago porque `?paths=` y `?section=` tendrían que leer la cookie y devolver `{ count, liked }` por path, con tres consecuencias: la respuesta dejaría de ser igual para todos y la caché corta de arriba ya no se podría usar (una copia compartida mostraría los likes de otro lector), la db tendría que comprobar además si existe la fila `(path, visitor_id)` de cada path, y cambiaría el contrato del frontend (`counts[path] ?? 0` pasaría a leer objetos). si lo hago, una opción para conservar la caché sería un endpoint aparte, solo con los paths a los que el lector dio like y siempre `no-store`, y dejar los totales como están.
+
 ## guía de implementación en c12z
 
 antes de tocar nada de likes, conviene un refactor pequeño en c12z: hoy cada componente escribe su url a mano y el endpoint necesita construir exactamente los mismos paths. el orden está pensado para que cada paso se pueda comprobar por separado.
