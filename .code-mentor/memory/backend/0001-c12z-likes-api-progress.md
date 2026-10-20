@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql)
 mode: guided-feature
-updated: 2026-10-19
+updated: 2026-10-20
 ---
 
 ## Agreement
@@ -45,13 +45,25 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 4. Set de paths válidos + secciones válidas (`wip` eliminado)
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
-- [ ] 7. `GET ?paths=` + `?section=` (los DTOs ya se hacen en 3b) ← actual
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount
+- [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 
 ## Current step
 
-Paso 6 terminado (2026-10-19). Siguiente: paso 7.
+Paso 8a en curso (2026-10-20). Actual: 8a.1 GET al cargar.
+
+8a dividido: 8a.1 GET al cargar → render + guardar `liked` confirmado (error → `render(b, {liked:false, count:null})`, comprobar `res.ok`) · 8a.2 clic optimista + showFeedback + debounce 1s + PUT/DELETE · 8a.3 una sola en vuelo (opción A) · 8a.4 pagehide + keepalive · 8a.5 LikeCount: 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`?? 0`).
+Hecho por mí (sin commit): `src/layouts/Layout.astro`, `src/components/{Heart,LikeButton,LikeCount}.astro` (markup, CSS por `aria-pressed`, helpers `render`, `showFeedback`, `renderCount`; zona `// lógica (TÚ)`), `src/pages/[...slug].astro` (getStaticPaths: ruta sección `kind:"section"` + rutas contenido `kind:"content"`), `src/pages/index.astro` (home, 4 por sección). Cargando = vacío sin número. astro check 0 errores; páginas 200 (incl. ñ).
+Explicado: build vs navegador; catch-all vs carpetas por sección (en c12z carpetas OK si las páginas usan ContentRoute; carpeta = valor del mapa; db sin `pages/`).
+Decidido pagehide: se envía aunque haya petición en vuelo (acepta desorden en ese caso) y sin red se pierde (keepalive no entrega sin conexión). docs.md actualizado.
+Done check 8a.1: /biblioteca/the-mom-test → 31 (relleno si hay cookie); /biblioteca/la-sociedad-del-cansancio → 0.
+
+Restos del paso 7 (no bloquean): mensaje del 400 de lista blanca sin `: paths or section` (confunde con `?foo=1`, que sí manda uno); erratas en comentarios de index.ts (`proque`, `key()`→`keys()`, `pro`, `dl`, `queire`); comentario l.36 no lista el caso `?paths=a&paths=b`. `health.ts` ya no hace falta como banco de pruebas: borrar antes de desplegar.
+Decidido (2026-10-20): petición en vuelo → opción A (una sola en vuelo; al responder, `liked` = confirmado y se compara con lo que ve el lector; si difiere, una petición con el estado final; si falla, no se reintenta sola). Apuntado en docs.md, sección interacción. En 8a: `fetch` no lanza con 400/500 → comprobar `res.ok` antes de leer el cuerpo.
+
+Decidido (2026-10-20): listados (`?paths=`/`?section=`) siguen sin cookie. Visualizar en listados si el lector dio like (no botón) → apuntado en docs.md "trabajo futuro" (rompe caché compartida; alternativa: endpoint aparte no-store solo con sus liked).
+Decidido (2026-10-20): index.ts es lista blanca: exactamente un parámetro y que sea `paths` o `section`; cualquier otro (ambos, ninguno, desconocido) → 400 + no-store. docs l.166/208 actualizados. Si se añade `&fresh=` (trabajo futuro), meterlo en la lista.
 
 Paso 7 (`src/pages/api/likes/index.ts`, docs l.135–210): GET con `({ url })`; `?paths=` → `LikesByPathsDTO` → `countByPaths`; `?section=` → `LikesBySectionDTO` → `countBySection`; ninguno → 400; ambos → decidir (400 o prioridad). Sin cookie. `no-store` en TODAS las respuestas, también errores (health.ts lo omite aquí). Copiar lógica de health.ts. Después: borrar health.ts antes de desplegar.
 Comentario del GET en `[...path].ts` l.10–28 aún menciona `url`/`?visitor=`/"paso 6" y "en qué path está el visitor" (no exacto: params.path = contenido pedido). `aYear` en `config/cookies.ts` sin usar.
@@ -68,7 +80,7 @@ Decidido (2026-10-16): PUT sin cookie → el endpoint (capa HTTP, backend) gener
 
 Decidido (2026-10-17): `countBySection` NO rellena 0 (opción A): la datasource solo ve filas de la db, no sabe qué contenidos tiene la sección; el front hace `counts[path] ?? 0` con la lista que ya pinta. Descartado B (rellenar en back con el Set del paso 4).
 
-Pendiente paso 8a (decidir antes de escribir LikeButton): petición en vuelo + nuevo click. El debounce (docs l.335) agrupa clicks antes de enviar, pero si el lector pulsa mientras un PUT/DELETE aún no ha respondido, pueden llegar desordenados (PUT lento llega después del DELETE → db con like, lector ve 🤍). Opciones: A) una sola petición en vuelo: no enviar hasta que responda la anterior; al responder, comparar estado final vs confirmado y enviar si difieren. B) aceptarlo como el caso de error de docs l.339 (raro; se corrige al recargar). Si se elige, actualizar docs.md.
+Resuelto (opción A, ver arriba) — paso 8a: petición en vuelo + nuevo click. El debounce (docs l.335) agrupa clicks antes de enviar, pero si el lector pulsa mientras un PUT/DELETE aún no ha respondido, pueden llegar desordenados (PUT lento llega después del DELETE → db con like, lector ve 🤍). Opciones: A) una sola petición en vuelo: no enviar hasta que responda la anterior; al responder, comparar estado final vs confirmado y enviar si difieren. B) aceptarlo como el caso de error de docs l.339 (raro; se corrige al recargar). Si se elige, actualizar docs.md.
 
 Pendiente despliegue: rate limit Cloudflare (docs l.393: 20 GET / 10 PUT·DELETE cada 2 min por IP, contador común a todo `/api/likes/*`). No bajar a 5–10: IPs compartidas (wifi uni/oficina, CGNAT móvil) y navegación normal ≈7 peticiones/2 min. Ajustar con datos reales de Cloudflare. Recordar `no-store` en TODAS las respuestas de los endpoints reales (health.ts lo omite en `?paths=`/`?section=`).
 Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y se salta el rate limit de Cloudflare → comprobar y cerrar (firewall/rate limit de Vercel o cabecera secreta que solo añade Cloudflare); b) límites de gasto en Neon y Vercel (qué pasa al superar el plan gratis; poner tope si existe); c) rol de db con mínimo privilegio (solo SELECT/INSERT/DELETE en `likes`) en vez del dueño en `DATABASE_URL`; d) borrar `health.ts`; e) 500 genérico sin mensaje interno de Neon. Inflar likes con PUT sin cookie (uuid nuevo cada vez) queda acotado solo si (a) está cerrado.
@@ -138,13 +150,20 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Solved by: traza de "hola" por el código de health.ts (el `if null` va antes de que el DTO limpie); tabla de `.catch(null)` de su propio DTO; `public readonly` = leer sí, escribir no; atajo `{ path }` = `{ path: path }`; curl `-i`/`-c`/`-b`.
 - Lesson: el DTO es un filtro: mete el valor crudo y usa solo lo que sale; las decisiones (¿hay uuid?) se toman sobre `dto.x`, nunca sobre el valor crudo, o compruebas antes de que se limpie. Cambiar una variable local no cambia un objeto ya creado: si el DTO es inmutable, crea otro y pasa ESE. Una cookie basura no es un 400 (el lector no puede arreglarla, es HttpOnly): trátala como "sin cookie" y sobrescríbela con Set-Cookie. Solo el PUT escribe la cookie; GET y DELETE solo leen (privacidad: la cookie nace del clic). Efectos secundarios (cookies.set) después de las comprobaciones. `Path` de la cookie = mínimo privilegio, y cambiarlo después crea una segunda cookie: decídelo antes de desplegar. Un `ReferenceError` en un endpoint sale como 500 HTML: mira imports/exports antes que la lógica.
 
+### 7. GET ?paths= + ?section= (index.ts) — 2026-10-20
+
+- Did: `src/pages/api/likes/index.ts` con `({ url })`: filtro de lista blanca (`searchParams.size !== 1 || clave ∉ {paths, section}` → 400) → `?paths=` → `countByPaths`; si no, `section` sin `if` → `countBySection`. `no-store` en todas. Decidido: listados sin cookie; "liked en listados" (solo visualización) a trabajo futuro; 400 a todo lo no permitido (docs l.166/208). Verificado con 8 curl: 200 paths (abd:0) y section; 400 section=xyz, nada, paths+section, foo, paths+foo, paths repetido.
+- Stuck on: no veía por qué hace falta index.ts (→ enrutado por archivo: recurso vs listado); pensaba que "los dos params" no puede pasar (→ la URL es pública: curl/bots/bugs); respuesta por defecto `200 {}` sin no-store; `create(paths)` sin objeto (input `unknown` → tsc no lo ve, 0 errores en astro check); `"no-stroe"`; check de "ambos" puesto después de los `if` que hacen return (inalcanzable → opción B sin querer); `section && paths` como lista blanca (no ve `foo` ni `paths` repetido); añadió la condición nueva al lado de la vieja en vez de sustituirla.
+- Solved by: traza de cada query por los `if`; tabla size/1ª clave por caso; hint 5 con `size !== 1 || (key !== "paths" && key !== "section")`; diagrama de conjuntos (if 1 dentro de if 2) para ver el `if` sobrante; curl de los 8 casos.
+- Lesson: un handler responde a TODO lo que llega a su URL, no solo a lo que manda tu front: si no decides qué pasa con una entrada rara, lo decide el orden de tus `if`. Para lista blanca hay que mirar lo que llega (`searchParams.size`, `keys()`), no preguntar por lo que esperas (`.get("x")` no ve claves desconocidas ni repetidas). Los rechazos van antes de lo que acepta: el primer `if` con `return` gana. Si la condición A implica la B y responden igual, A sobra (aquí "vienen los dos" ⇒ `size ≥ 2`). Con `input: unknown` tsc no avisa de pasar un string en vez de `{ x }`: solo zod en runtime, prueba con curl. El 400 es para el desarrollador (Network/curl), no para el lector; el mensaje dice qué se acepta sin filtrar datos internos.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
 - `own-14-create-heart-for-c12z/src/content.config.ts`, `src/content/**`, `src/config/`
 - `own-14-create-heart-for-c12z/likes.http`
 - `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
-- `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `src/pages/api/likes/[...path].ts`, `src/config/cookies.ts`, `astro.config.mjs`
+- `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `src/pages/api/likes/[...path].ts`, `src/pages/api/likes/index.ts`, `src/config/cookies.ts`, `astro.config.mjs`
 - `own-14-create-heart-for-c12z/src/likes/` (domain/dtos, likes.datasource.ts, domain/errors/CustomError.ts, infrastructure, index.ts), `src/config/regex.ts`, `src/config/valid-paths.ts`
 
 ## Course references (revisar antes de pedir ayuda)
@@ -179,4 +198,11 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Astro — Endpoints (params, rutas dinámicas): https://docs.astro.build/en/guides/endpoints/#params-and-dynamic-routing (oficial)
 - Astro — cookies.get/set y opciones: https://docs.astro.build/en/reference/api-reference/#cookies (oficial)
 - MDN — Object initializer (shorthand `{ a }`): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Object_initializer#property_definitions (oficial)
+- Astro — Route priority order: https://docs.astro.build/en/guides/routing/#route-priority-order (oficial)
+- Astro — Client-side scripts: https://docs.astro.build/en/guides/client-side-scripts/ (oficial)
+- MDN — Response.ok: https://developer.mozilla.org/en-US/docs/Web/API/Response/ok (oficial)
+- MDN — RequestInit (keepalive): https://developer.mozilla.org/en-US/docs/Web/API/RequestInit (oficial)
+- MDN — pagehide: https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event (oficial)
+- MDN — URLSearchParams.size: https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/size (oficial)
+- MDN — URLSearchParams.keys(): https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/keys (oficial)
 - Neon — transaction() en el driver HTTP: https://neon.com/docs/serverless/serverless-driver#issue-multiple-queries-with-the-transaction-function (oficial)
