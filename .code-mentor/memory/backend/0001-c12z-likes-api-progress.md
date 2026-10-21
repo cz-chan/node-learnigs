@@ -17,7 +17,7 @@ concepts:
     debounce,
     optimistic-update,
   ]
-level: mid (node/ts) · junior (sql)
+level: mid (node/ts) · junior (sql) · trainee (promesas/async avanzado)
 mode: guided-feature
 updated: 2026-10-21
 ---
@@ -46,7 +46,7 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1–8a.5 ✅; 8a.6 astro:page-load en curso)
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1–8a.6 ✅ código; falta done check navegador de 8a.6; 8a.7 aceptado sin hacer)
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 - [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
@@ -59,7 +59,12 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 ✅ 8a.4: `flush` (for…of sobre shown, clearTimeout, compara con confirmed, fetch keepalive) + `window.addEventListener("pagehide", flush)` al final. Done check OK: clic + recarga rápida mantiene estado.
 Conocido (no bloquea): móvil cerrando desde selector de apps puede no lanzar pagehide → `visibilitychange` (hidden) sería 1 línea más; el GET de la página nueva puede adelantar al PUT keepalive (raro, se corrige al recargar).
 2026-10-21 8a.5 por piezas: ✅1 elements+return · ✅2 paths (for…of, push) · ✅3 section (main?.dataset.likesSection) · ✅4 URLSearchParams con objeto (fallos: string en vez de objeto → `clave=`; sin `/` inicial; section con paths.join) · ✅5 fetch+res.ok (Error con status)+json (Record<string,number>) · ✅6 repartir recorriendo elements (no counts) `?? 0` + continue · ✅7 catch → renderCount(null) en todos. astro check 0 errores; API ?section=biblioteca → the-mom-test 32. 8a.5 ✅.
-ACTUAL 8a.6 navegación ClientRouter (c12z lo usa, confirmado 2026-10-21): módulos se ejecutan 1 vez → al navegar por enlace no hay counts hasta F5. Arreglo: `elements` (y botones) DENTRO de la función + `document.addEventListener("astro:page-load", loadCount)` en vez de `void loadCount()`; cubre 1ª carga, enlaces y atrás dentro del sitio. Primero like-count.ts, luego like-button.ts (el for del final → función llamada en astro:page-load; pagehide de flush se queda). `pageshow`+`persisted` pasa a opcional (solo volver desde otra web). Done check: home → clic a /biblioteca (sin F5) → counts salen; 1 petición por navegación. docs.md "otros detalles" actualizado (navegación ClientRouter + bfcache).
+✅ 8a.6a like-count.ts con astro:page-load (elements dentro). ✅ 8a.6b like-button.ts initButtons en astro:page-load (pagehide fuera). Falta: done check navegador de 8a.6b.
+8a.7 ACEPTADO, NO SE HACE (2026-10-21): total viejo al navegar <1 s tras un like se acepta por ahora (like no se pierde; se corrige al recargar). Revertido a send viejo (Set); send nuevo + request quedan comentados en like-button.ts (borrar antes de pasar a c12z). docs.md: viñeta "navegación ClientRouter" dice aceptado + arreglo en "trabajo futuro" (versión simple: before-preparation + esperar inFlight vacío cada 50 ms, tope 800 ms).
+SIGUIENTE → done check navegador de 8a.6 (enlaces sin F5: counts salen, botón carga número y clic hace PUT) → cerrar 8a → 8b.
+HISTÓRICO: ACTUAL 8a.7 CAMBIO DE PLAN (2026-10-21): la versión de promesas (Map<botón,Promise>, request + .then, recursión) no la entendió tras 3 explicaciones (traza, simulación en scratchpad). Elegida versión simple: send VIEJO (Set) intacto + en astro:before-preparation: clearTimeout + void send de cada botón de shown, y envolver event.loader con bucle `while (inFlight.size > 0 && no pasó el tope ~800 ms) await esperar(50)`. Vale porque send viejo hace delete en finally y add del reenvío sin pausa (síncrono). Pasos: 1) deshacer (descomentar send viejo, borrar send nuevo y request, inFlight → Set); 2) función esperar(ms) con Promise+setTimeout; 3) listener before-preparation + loader envuelto. Nivel async/promesas: trainee (primera vez) → explicar desde cero, piezas de 2–5 líneas.
+DESCARTADO: ACTUAL 8a.7 (opción B elegida 2026-10-21): like + salir rápido → GET de la página nueva antes que el PUT (pagehide no salta con ClientRouter; el timer sí sigue). Plan por piezas: 1) `inFlight` Set → `Map<botón, Promise<void>>`; send síncrona: si hay promesa en vuelo → devolverla; checks → `Promise.resolve()`; si envía: promesa = request(...).then(ok → inFlight.delete + si ok `return send(button)`), set y return (delete en .then, no en finally de async, para que set vaya antes que delete). request async aparte: fetch, res.ok, confirmed.set, return true; catch → console.error, false (no reintenta). 2) `astro:before-preparation`: clearTimeout todos, `send` de cada botón de shown → array; envolver `event.loader` (original guardado, async: await Promise.all, await original()). Tope de espera OBLIGATORIO (Promise.race con ~800 ms–1 s) para no colgar la navegación. Debounce se queda en 1s (decidido). Requisito del usuario: no degradar UX ni carga (sin pendiente = coste 0; con pendiente = máx. el tope). Done check: like + clic a home <1s → home ya trae +1; Network: PUT termina antes del GET.
+ANTERIOR ACTUAL 8a.6 navegación ClientRouter (c12z lo usa, confirmado 2026-10-21): módulos se ejecutan 1 vez → al navegar por enlace no hay counts hasta F5. Arreglo: `elements` (y botones) DENTRO de la función + `document.addEventListener("astro:page-load", loadCount)` en vez de `void loadCount()`; cubre 1ª carga, enlaces y atrás dentro del sitio. Primero like-count.ts, luego like-button.ts (el for del final → función llamada en astro:page-load; pagehide de flush se queda). `pageshow`+`persisted` pasa a opcional (solo volver desde otra web). Done check: home → clic a /biblioteca (sin F5) → counts salen; 1 petición por navegación. docs.md "otros detalles" actualizado (navegación ClientRouter + bfcache).
 Explicado: `is:inline` no lo arregla (bfcache no ejecuta ningún script; además sin TS, sin import y 1 copia por componente = N peticiones); server islands tampoco (su fetch también es un script; 1 petición por isla; tiraría endpoints 5–7).
 Pendiente sus comentarios: `[...path].ts`→`[...slug].astro`; "en main dará undefined"→en la home; variable `dataset`→`path` (pieza 2); comentario "{paths, count}"→`{ path: count }`.
 Contexto bfcache (atrás no re-ejecuta scripts → números viejos) → `pageshow` + `event.persisted` → re-llamar loadCount (y loadLike). Error WebSocket en consola = HMR de astro dev, ignorar.
@@ -106,6 +111,12 @@ Pendiente despliegue: rate limit Cloudflare (docs l.393: 20 GET / 10 PUT·DELETE
 Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y se salta el rate limit de Cloudflare → comprobar y cerrar (firewall/rate limit de Vercel o cabecera secreta que solo añade Cloudflare); b) límites de gasto en Neon y Vercel (qué pasa al superar el plan gratis; poner tope si existe); c) rol de db con mínimo privilegio (solo SELECT/INSERT/DELETE en `likes`) en vez del dueño en `DATABASE_URL`; d) borrar `health.ts`; e) 500 genérico sin mensaje interno de Neon. Inflar likes con PUT sin cookie (uuid nuevo cada vez) queda acotado solo si (a) está cerrado.
 
 ## Log
+
+### 8a.6 navegación ClientRouter + 8a.7 aceptado (2026-10-21)
+- Did: like-count y like-button pasan a `astro:page-load` con la búsqueda de elementos dentro de la función. Decidido aceptar el total viejo al navegar <1 s tras un like.
+- Stuck on: no entendió la versión con promesas guardadas en Map + .then + recursión (3 explicaciones: traza, tabla, simulación en Node). Antes: `Request` tapaba la global.
+- Solved by: cambiar a una versión simple (sondeo de inFlight) y, al final, aceptar el caso y dejarlo como trabajo futuro.
+- Lesson: con `ClientRouter` los scripts de módulo corren una vez por pestaña; lo que debe pasar en cada página va en `astro:page-load` y todo lo que lee el DOM va dentro de esa función. `querySelectorAll` es una foto, no se actualiza sola. Un bug que solo da un número viejo hasta recargar puede aceptarse si arreglarlo cuesta complejidad que aún no dominas: anótalo en el design doc y sigue.
 
 ### 8a.5 LikeCount (2026-10-21)
 - Did: `loadCount` en `like-count.ts`: elements → paths → section de `<main>` → URLSearchParams → 1 fetch → repartir `counts[path] ?? 0` → catch pinta null.
