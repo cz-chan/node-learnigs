@@ -46,14 +46,17 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1 ✅, 8a.2 a medias)
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1 ✅, 8a.2 ✅, 8a.3 ✅, siguiente 8a.4)
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
+- [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
 ## Current step
 
 2026-10-21: 8a.2 por piezas (pide explicación de cómo y porqué de cada pieza para escribir sus propios comentarios).
 ✅ pieza 1: `shown.set` + `render` con `const view` en try y catch; `console.error(error)` (no se ve en la página, solo DevTools). ✅ pieza 2: `onClick` (invierte, count ±1 si no null, set, render, showFeedback) + `addEventListener` en el for; done check OK en navegador.
-✅ pieza 3: `timers` Map (módulo) + `send` + clearTimeout/setTimeout en onClick. Verificado por él: PUT 201, DELETE 200. Falta confirmar: recarga mantiene estado; 2 clics rápidos = 0 peticiones. Después → 8a.3 (una sola petición en vuelo).
+✅ pieza 3: `timers` Map (módulo) + `send` + clearTimeout/setTimeout en onClick. Done check OK en navegador: PUT 201, DELETE 200, recarga mantiene, 2 clics rápidos = 0 peticiones. 8a.2 ✅
+✅ 8a.3: `inFlight` Set + `send` con add antes del try, delete en finally, return en catch (no reintenta), `void send(button)` al final si OK. Done check OK con Slow 4G (DELETE sale tras responder el PUT; recarga 🤍).
+SIGUIENTE → 8a.4: pagehide + keepalive (decidido: se envía aunque haya petición en vuelo; sin red se pierde). Después 8a.5 LikeCount.
 Elegido Map para los 3 estados (opción A) aunque hoy haya 1 botón por página; entiende que B (variables sueltas) falla callado con 2 botones.
 Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
 Pendiente comentarios suyos: `currentBtn` → es el estado, no el botón; "si botón = null" → es count; borrar línea "showFeedback se importará"; "posterior GET" ya corregido.
@@ -173,6 +176,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Stuck on: no entendía para qué `const view`; dudaba si `console.error` se muestra al lector; `fetch(\`/api/likes/${path}, ${method}\`)` (método dentro de la URL); `timers` creado dentro de `onClick`.
 - Solved by: explicación con trazas; el método va en el 2º argumento `{ method }`; mover `timers` a nivel de módulo.
 - Lesson: `fetch` recibe dos cosas: la URL y un objeto de opciones (`method`, `headers`, `body`); sin opciones siempre hace GET, así que si una petición "PUT" llega como GET, mira si el método se ha colado en la URL. Un estado que tiene que sobrevivir entre clics (temporizadores, Maps de estado) se crea una vez a nivel de módulo: si lo creas dentro de la función del evento, cada llamada empieza de cero y `clearTimeout` nunca encuentra nada que cancelar. Síntoma: el debounce no agrupa y salen varias peticiones.
+
+### 8a.3 — una sola petición en vuelo (2026-10-21)
+
+- Did: `inFlight` Set; `send` sale si hay una en vuelo; tras respuesta OK se vuelve a llamar para enviar el estado final si cambió.
+- Stuck on: creía que `timers` e `inFlight` hacían lo mismo; no entendía por qué `send` se llama a sí misma; puso `inFlight.add` al final del `try` (después del `await fetch`).
+- Solved by: línea de tiempo (timers = antes de enviar, inFlight = durante el viaje); traza del send descartado que nadie reenvía; mover `add` antes del `try`.
+- Lesson: un "cerrojo" (marcar que algo está en curso) se pone justo ANTES de lo que protege y se quita en `finally`, que se ejecuta siempre, incluso con `return` en el catch. Si lo marcas después del `await`, durante la espera no está puesto y no protege nada. Síntoma: con red lenta salen dos peticiones a la vez. La recursión de `send` termina sola porque la primera comparación (shown === confirmed) corta en cuanto coinciden.
 
 ## Where it lives in the repo
 
