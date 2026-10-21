@@ -348,6 +348,10 @@ si una petición de dar o quitar like falla, el corazón se queda como el lector
 
 - **listados**: los listados usan `LikeCount`: corazón relleno y el total, sin interacción. la página hace una única petición para todos sus contenidos (la home con `?paths=`, las secciones con `?section=`) y reparte los totales. en el caso de que haya contenidos que no aparecen en la respuesta tendrán 0 likes.
 
+- **navegación con `ClientRouter`**: c12z usa `<ClientRouter />`, así que al seguir un enlace no se carga una página nueva: astro cambia el DOM y los `<script>` procesados (módulos) no se vuelven a ejecutar. por eso `LikeButton` y `LikeCount` no llaman a su carga al importarse, sino en `document.addEventListener("astro:page-load", …)`, que salta en la primera carga y tras cada navegación (también atrás/adelante dentro del sitio), y buscan sus elementos dentro de esa función (no a nivel de módulo, o apuntarían a los de la primera página).
+
+- **volver atrás desde otra web (bfcache)**: si el lector sale a otra web y vuelve con atrás, el navegador puede restaurar la página desde memoria (back-forward cache) sin ejecutar ningún script ni lanzar `astro:page-load`, y se verían los datos de cuando se salió. opcional: escuchar `pageshow` y, si `event.persisted` es true, volver a pedir los datos (sin mirar `persisted` se duplicaría la petición en la carga normal). ni `is:inline` ni server islands lo resuelven: en la restauración no se ejecuta ningún script.
+
 - **accesibilidad**: `LikeButton` es un `<button>`, así funciona con teclado y lectores de pantalla. lleva `aria-pressed` (true/false) para indicar si el like está puesto, y un `aria-label` ("me gusta") porque el icono solo no describe la acción.
 
 ## alternativas consideradas

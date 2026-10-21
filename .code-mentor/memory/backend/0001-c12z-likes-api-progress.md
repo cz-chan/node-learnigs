@@ -46,7 +46,7 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.5 ✅; bfcache opcional pendiente de decidir)
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1–8a.5 ✅; 8a.6 astro:page-load en curso)
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 - [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
@@ -58,9 +58,11 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 ✅ 8a.3: `inFlight` Set + `send` con add antes del try, delete en finally, return en catch (no reintenta), `void send(button)` al final si OK. Done check OK con Slow 4G (DELETE sale tras responder el PUT; recarga 🤍).
 ✅ 8a.4: `flush` (for…of sobre shown, clearTimeout, compara con confirmed, fetch keepalive) + `window.addEventListener("pagehide", flush)` al final. Done check OK: clic + recarga rápida mantiene estado.
 Conocido (no bloquea): móvil cerrando desde selector de apps puede no lanzar pagehide → `visibilitychange` (hidden) sería 1 línea más; el GET de la página nueva puede adelantar al PUT keepalive (raro, se corrige al recargar).
-2026-10-21 8a.5 por piezas: ✅1 elements+return · ✅2 paths (for…of, push) · ✅3 section (main?.dataset.likesSection) · ✅4 URLSearchParams con objeto (fallos: string en vez de objeto → `clave=`; sin `/` inicial; section con paths.join) · ✅5 fetch+res.ok (Error con status)+json (Record<string,number>) · ✅6 repartir recorriendo elements (no counts) `?? 0` + continue · ✅7 catch → renderCount(null) en todos. astro check 0 errores; API ?section=biblioteca → the-mom-test 32. 8a.5 ✅ → SIGUIENTE: decidir bfcache (opcional) y luego 8b.
+2026-10-21 8a.5 por piezas: ✅1 elements+return · ✅2 paths (for…of, push) · ✅3 section (main?.dataset.likesSection) · ✅4 URLSearchParams con objeto (fallos: string en vez de objeto → `clave=`; sin `/` inicial; section con paths.join) · ✅5 fetch+res.ok (Error con status)+json (Record<string,number>) · ✅6 repartir recorriendo elements (no counts) `?? 0` + continue · ✅7 catch → renderCount(null) en todos. astro check 0 errores; API ?section=biblioteca → the-mom-test 32. 8a.5 ✅.
+ACTUAL 8a.6 navegación ClientRouter (c12z lo usa, confirmado 2026-10-21): módulos se ejecutan 1 vez → al navegar por enlace no hay counts hasta F5. Arreglo: `elements` (y botones) DENTRO de la función + `document.addEventListener("astro:page-load", loadCount)` en vez de `void loadCount()`; cubre 1ª carga, enlaces y atrás dentro del sitio. Primero like-count.ts, luego like-button.ts (el for del final → función llamada en astro:page-load; pagehide de flush se queda). `pageshow`+`persisted` pasa a opcional (solo volver desde otra web). Done check: home → clic a /biblioteca (sin F5) → counts salen; 1 petición por navegación. docs.md "otros detalles" actualizado (navegación ClientRouter + bfcache).
+Explicado: `is:inline` no lo arregla (bfcache no ejecuta ningún script; además sin TS, sin import y 1 copia por componente = N peticiones); server islands tampoco (su fetch también es un script; 1 petición por isla; tiraría endpoints 5–7).
 Pendiente sus comentarios: `[...path].ts`→`[...slug].astro`; "en main dará undefined"→en la home; variable `dataset`→`path` (pieza 2); comentario "{paths, count}"→`{ path: count }`.
-Opcional al final 8a.5: bfcache (atrás no re-ejecuta scripts → números viejos) → `pageshow` + `event.persisted` → re-llamar loadCount (y loadLike). Error WebSocket en consola = HMR de astro dev, ignorar.
+Contexto bfcache (atrás no re-ejecuta scripts → números viejos) → `pageshow` + `event.persisted` → re-llamar loadCount (y loadLike). Error WebSocket en consola = HMR de astro dev, ignorar.
 SIGUIENTE (antiguo) → 8a.5 LikeCount (`like-count.ts`, stub): 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`counts[path] ?? 0`), `renderCount`.
 Elegido Map para los 3 estados (opción A) aunque hoy haya 1 botón por página; entiende que B (variables sueltas) falla callado con 2 botones.
 Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
@@ -253,3 +255,4 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - MDN — URLSearchParams.keys(): https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/keys (oficial)
 - Neon — transaction() en el driver HTTP: https://neon.com/docs/serverless/serverless-driver#issue-multiple-queries-with-the-transaction-function (oficial)
 - MDN — URLSearchParams: https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams (oficial)
+- Astro — View transitions, astro:page-load (scripts de módulo se ejecutan 1 vez): https://docs.astro.build/en/guides/view-transitions/#astropage-load (oficial)
