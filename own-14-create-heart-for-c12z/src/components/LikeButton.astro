@@ -40,125 +40,54 @@ const { path } = Astro.props;
 	.like-button[aria-pressed="true"] :global(.heart path) {
 		fill: currentColor;
 	}
+	/* nace encima del botón, centrado, y sube mientras se desvanece */
 	.feedback {
 		position: absolute;
-		left: 100%;
-		margin-left: 0.5rem;
+		bottom: 100%;
+		left: 50%;
+		translate: -50% 0;
 		font-size: 0.85rem;
 		opacity: 0;
-		transition: opacity 0.2s;
 		white-space: nowrap;
+		pointer-events: none;
 	}
+	/* forwards: al acabar se queda en el último fotograma (invisible), sin timer */
 	.feedback.visible {
-		opacity: 1;
+		animation: float-up 1.6s ease-out forwards;
+	}
+	@keyframes float-up {
+		0% {
+			opacity: 0;
+			transform: translateY(0.25rem);
+		}
+		15% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translateY(-1.5rem);
+		}
+	}
+	/* quien pide menos movimiento: solo aparece y se desvanece, sin subir */
+	@media (prefers-reduced-motion: reduce) {
+		.feedback.visible {
+			animation-name: fade-out;
+		}
+	}
+	@keyframes fade-out {
+		0% {
+			opacity: 0;
+		}
+		15% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
 	}
 </style>
 
 <script>
-	// ===== UI (yo) =====
-	type LikeView = { liked: boolean; count: number | null }; // count null = sin número
-
-	// pinta el botón entero a partir del estado que ve el lector
-	function render(button: HTMLButtonElement, view: LikeView) {
-		button.setAttribute("aria-pressed", String(view.liked));
-		const countEl = button.querySelector<HTMLElement>("[data-count]");
-		if (countEl)
-			countEl.textContent = view.count === null ? "" : String(view.count);
-	}
-
-	// "yuju!" / "ouch!" al pulsar (no al responder: va con la actualización optimista)
-	const feedbackTimers = new WeakMap<HTMLButtonElement, number>();
-	function showFeedback(button: HTMLButtonElement, liked: boolean) {
-		const el = button.querySelector<HTMLElement>("[data-feedback]");
-		if (!el) return;
-		el.textContent = liked ? "yuju!" : "ouch!";
-		el.classList.add("visible");
-		clearTimeout(feedbackTimers.get(button));
-		feedbackTimers.set(
-			button,
-			window.setTimeout(() => el.classList.remove("visible"), 1200),
-		);
-	}
-
-	// ===== lógica (TÚ) =====
-	// todos los botones: document.querySelectorAll<HTMLButtonElement>("[data-like-button]")
-	// su path: button.dataset.path
-	// pintar: render(button, { liked, count })  ·  al pulsar: showFeedback(button, liked)
-	// void render;
-	void showFeedback;
-
-	/*
-		este confirmed es lo que la db guarda y después usa para comparar con la respuesta del 
-		cliente después del debounce por cada uno de los botones.
-
-		el corazón (lo que ve el cliente) cambia al instante (optimista) pero esta petición
-		tiene un pequeño debounce que no envia a la db hasta que el cliente no ha dejado de
-		presionar like durante x tiempo
-	*/
-	const confirmed = new Map<HTMLButtonElement, boolean>();
-
-	async function loadLike(button: HTMLButtonElement) {
-		/*
-			este dataset es lo que daacceso a los atributos data-*. en este caso como estoy
-			colocando en el botón "data-path={path}" lo que le estoy diciendo es que recoja
-			el path que va en data-path
-
-			si fuera  data-like-button sería dataset.likeButton OJO -> el guion pasa a camelCase
-		
-			el !path return es por si alguien pone algún btn sin el data-path, no haga nada
-			ya que ese data-* peude ser string o undefined
-		*/
-		const path = button.dataset.path;
-		if (!path) return;
-
-		/*
-			cuando juegas con peticiones o llamadas a una db todo tiene que ir entre
-			trycatch pq puede fallar cualquier cosa
-		*/
-		try {
-			// esta es la llamada a la api que hemos creado y está en /api/likes/*
-			// no hace falta nada de cookies ya que el propio fetch la manda a la url que se llama
-			const resp = await fetch(`/api/likes/${path}`);
-
-			/* 
-				como la petición puede fallar, lanzo una excepción con throw para que así puede
-				recuperarla el catch.  y como tengo 2 posibles causas de fallo (la red y la api)
-				con un simple catch y el !resp.ok (sería un caso distinto a 200-299) me vale para
-				lo mismo
-
-				sin el !resp.ok, con un 400/500 leerías el cuerpo de {error} como si fuera 
-				{liked, count}, y los dos serían undefined.
-			*/
-			if (!resp.ok) throw new Error(`GET ${path} -> ${resp.status}`);
-
-			/* 
-				la respuesta del fetch en este caso es aquello que estamos diciendo que 
-				tiene que devolver likeStatusSchema: { liked: boolean; count: number }
-				por eso desestructuramos de la resp el count y liked y le decimos a TS 
-				que esperamos un number y boolean
-			*/
-			const { liked, count }: { liked: boolean; count: number } =
-				await resp.json();
-
-			// le pasas el valor del liked que recibes de la resp.json al confirmed para que guarde
-			// cual es el estado de ese contenido para el usuario
-			confirmed.set(button, liked);
-
-			// con render pinto el botón que va a ver el lector con el estado actual de ese btn
-			render(button, { liked, count });
-		} catch (error) {
-			// aquí estaría bien tener algú ntipo de logger para guardarlos y no mostar el error
-			// console.error(error);
-			console.error(`error fetching data from the API`);
-			// renderizo el botón pero de manera que no esté rellenado para que pueda darle
-			// ya que si cae aquí habrá habido un problema en la db
-			render(button, { liked: false, count: null }); // vacío, sin número, pulsable
-		}
-	}
-	// lanzo por cada botón la petición de loadLike
-	for (const button of document.querySelectorAll<HTMLButtonElement>(
-		"[data-like-button]",
-	)) {
-		void loadLike(button);
-	}
+	// ejecuta el módulo (lógica en src/likes/client/); astro lo procesa: ts, bundle, 1 vez por página
+	import "../likes/client/like-button.ts";
 </script>
