@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql)
 mode: guided-feature
-updated: 2026-10-20
+updated: 2026-10-21
 ---
 
 ## Agreement
@@ -46,7 +46,7 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1–8a.4 ✅, siguiente 8a.5 LikeCount)
+- [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.5 ✅; bfcache opcional pendiente de decidir)
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 - [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
@@ -58,7 +58,10 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 ✅ 8a.3: `inFlight` Set + `send` con add antes del try, delete en finally, return en catch (no reintenta), `void send(button)` al final si OK. Done check OK con Slow 4G (DELETE sale tras responder el PUT; recarga 🤍).
 ✅ 8a.4: `flush` (for…of sobre shown, clearTimeout, compara con confirmed, fetch keepalive) + `window.addEventListener("pagehide", flush)` al final. Done check OK: clic + recarga rápida mantiene estado.
 Conocido (no bloquea): móvil cerrando desde selector de apps puede no lanzar pagehide → `visibilitychange` (hidden) sería 1 línea más; el GET de la página nueva puede adelantar al PUT keepalive (raro, se corrige al recargar).
-SIGUIENTE → 8a.5 LikeCount (`like-count.ts`, stub): 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`counts[path] ?? 0`), `renderCount`.
+2026-10-21 8a.5 por piezas: ✅1 elements+return · ✅2 paths (for…of, push) · ✅3 section (main?.dataset.likesSection) · ✅4 URLSearchParams con objeto (fallos: string en vez de objeto → `clave=`; sin `/` inicial; section con paths.join) · ✅5 fetch+res.ok (Error con status)+json (Record<string,number>) · ✅6 repartir recorriendo elements (no counts) `?? 0` + continue · ✅7 catch → renderCount(null) en todos. astro check 0 errores; API ?section=biblioteca → the-mom-test 32. 8a.5 ✅ → SIGUIENTE: decidir bfcache (opcional) y luego 8b.
+Pendiente sus comentarios: `[...path].ts`→`[...slug].astro`; "en main dará undefined"→en la home; variable `dataset`→`path` (pieza 2); comentario "{paths, count}"→`{ path: count }`.
+Opcional al final 8a.5: bfcache (atrás no re-ejecuta scripts → números viejos) → `pageshow` + `event.persisted` → re-llamar loadCount (y loadLike). Error WebSocket en consola = HMR de astro dev, ignorar.
+SIGUIENTE (antiguo) → 8a.5 LikeCount (`like-count.ts`, stub): 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`counts[path] ?? 0`), `renderCount`.
 Elegido Map para los 3 estados (opción A) aunque hoy haya 1 botón por página; entiende que B (variables sueltas) falla callado con 2 botones.
 Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
 Pendiente comentarios suyos: `currentBtn` → es el estado, no el botón; "si botón = null" → es count; borrar línea "showFeedback se importará"; "posterior GET" ya corregido.
@@ -101,6 +104,12 @@ Pendiente despliegue: rate limit Cloudflare (docs l.393: 20 GET / 10 PUT·DELETE
 Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y se salta el rate limit de Cloudflare → comprobar y cerrar (firewall/rate limit de Vercel o cabecera secreta que solo añade Cloudflare); b) límites de gasto en Neon y Vercel (qué pasa al superar el plan gratis; poner tope si existe); c) rol de db con mínimo privilegio (solo SELECT/INSERT/DELETE en `likes`) en vez del dueño en `DATABASE_URL`; d) borrar `health.ts`; e) 500 genérico sin mensaje interno de Neon. Inflar likes con PUT sin cookie (uuid nuevo cada vez) queda acotado solo si (a) está cerrado.
 
 ## Log
+
+### 8a.5 LikeCount (2026-10-21)
+- Did: `loadCount` en `like-count.ts`: elements → paths → section de `<main>` → URLSearchParams → 1 fetch → repartir `counts[path] ?? 0` → catch pinta null.
+- Stuck on: no sabía por dónde empezar ni qué hacer con URLSearchParams; le pasó un string (salía `clave=`), olvidó `/` inicial, puso paths.join en la rama section; llamó `paths` a un solo path (shadowing).
+- Solved by: piezas pequeñas con traza de valores; ejemplo de URLSearchParams con otro caso (búsqueda).
+- Lesson: `URLSearchParams` recibe un objeto `{ clave: valor }`: la clave es el nombre del parámetro que lee el back; si le das un string, lo trata como query ya escrita y todo se vuelve una clave sin valor. Una URL sin `/` inicial es relativa a la página actual y rompe en rutas anidadas. Para repartir datos, recorre la lista completa de lo que pintas (elements), no la respuesta: la respuesta puede omitir los 0.
 
 ### 0. Setup — 2026-10-15
 
@@ -243,3 +252,4 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - MDN — URLSearchParams.size: https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/size (oficial)
 - MDN — URLSearchParams.keys(): https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/keys (oficial)
 - Neon — transaction() en el driver HTTP: https://neon.com/docs/serverless/serverless-driver#issue-multiple-queries-with-the-transaction-function (oficial)
+- MDN — URLSearchParams: https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams (oficial)
