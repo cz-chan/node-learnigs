@@ -46,7 +46,7 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1 ✅, 8a.2 ✅, 8a.3 ✅, siguiente 8a.4)
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1–8a.4 ✅, siguiente 8a.5 LikeCount)
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 - [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
@@ -56,7 +56,9 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 ✅ pieza 1: `shown.set` + `render` con `const view` en try y catch; `console.error(error)` (no se ve en la página, solo DevTools). ✅ pieza 2: `onClick` (invierte, count ±1 si no null, set, render, showFeedback) + `addEventListener` en el for; done check OK en navegador.
 ✅ pieza 3: `timers` Map (módulo) + `send` + clearTimeout/setTimeout en onClick. Done check OK en navegador: PUT 201, DELETE 200, recarga mantiene, 2 clics rápidos = 0 peticiones. 8a.2 ✅
 ✅ 8a.3: `inFlight` Set + `send` con add antes del try, delete en finally, return en catch (no reintenta), `void send(button)` al final si OK. Done check OK con Slow 4G (DELETE sale tras responder el PUT; recarga 🤍).
-SIGUIENTE → 8a.4: pagehide + keepalive (decidido: se envía aunque haya petición en vuelo; sin red se pierde). Después 8a.5 LikeCount.
+✅ 8a.4: `flush` (for…of sobre shown, clearTimeout, compara con confirmed, fetch keepalive) + `window.addEventListener("pagehide", flush)` al final. Done check OK: clic + recarga rápida mantiene estado.
+Conocido (no bloquea): móvil cerrando desde selector de apps puede no lanzar pagehide → `visibilitychange` (hidden) sería 1 línea más; el GET de la página nueva puede adelantar al PUT keepalive (raro, se corrige al recargar).
+SIGUIENTE → 8a.5 LikeCount (`like-count.ts`, stub): 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`counts[path] ?? 0`), `renderCount`.
 Elegido Map para los 3 estados (opción A) aunque hoy haya 1 botón por página; entiende que B (variables sueltas) falla callado con 2 botones.
 Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
 Pendiente comentarios suyos: `currentBtn` → es el estado, no el botón; "si botón = null" → es count; borrar línea "showFeedback se importará"; "posterior GET" ya corregido.
@@ -184,6 +186,12 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Solved by: línea de tiempo (timers = antes de enviar, inFlight = durante el viaje); traza del send descartado que nadie reenvía; mover `add` antes del `try`.
 - Lesson: un "cerrojo" (marcar que algo está en curso) se pone justo ANTES de lo que protege y se quita en `finally`, que se ejecuta siempre, incluso con `return` en el catch. Si lo marcas después del `await`, durante la espera no está puesto y no protege nada. Síntoma: con red lenta salen dos peticiones a la vez. La recursión de `send` termina sola porque la primera comparación (shown === confirmed) corta en cuanto coinciden.
 
+### 8a.4 — pagehide + keepalive (2026-10-21)
+
+- Did: `flush` envía lo pendiente al salir de la página con `fetch(..., { keepalive: true })`.
+- Stuck on: no sabía cómo empezar (hint 5 con código explicado bloque a bloque).
+- Lesson: los temporizadores mueren con la página; para no perder trabajo pendiente, escucha `pagehide` (una vez, en `window`) y envía con `keepalive`, que deja al navegador terminar la petición aunque la página ya no exista. Duplicar un PUT no pasa nada porque es idempotente (`ON CONFLICT DO NOTHING`). En un bucle, `continue` salta a la siguiente vuelta; `return` saldría de toda la función.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
@@ -224,6 +232,8 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Postgres — Data-Modifying Statements in WITH (snapshot): https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-MODIFYING (oficial)
 - Astro — Endpoints (params, rutas dinámicas): https://docs.astro.build/en/guides/endpoints/#params-and-dynamic-routing (oficial)
 - Astro — cookies.get/set y opciones: https://docs.astro.build/en/reference/api-reference/#cookies (oficial)
+- MDN — pagehide: https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event (oficial)
+- MDN — fetch keepalive (RequestInit): https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#keepalive (oficial)
 - MDN — Object initializer (shorthand `{ a }`): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Object_initializer#property_definitions (oficial)
 - Astro — Route priority order: https://docs.astro.build/en/guides/routing/#route-priority-order (oficial)
 - Astro — Client-side scripts: https://docs.astro.build/en/guides/client-side-scripts/ (oficial)
