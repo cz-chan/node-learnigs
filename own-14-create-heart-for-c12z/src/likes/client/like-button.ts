@@ -29,6 +29,16 @@
 		3o. después de 1s de debounce sin que el visitor haya hecho ninguna acción en el btn
 		se compara la última petición del visitor con lo que había en el confirmed y dependiend
 		de si son iguales o no, se mantiene igual o se hace la petición PUT/DELETE pertinente 
+
+	cuál es la idea de tener un Map para los botónes y su estado?
+
+		aunque siempre van a haber un único botón de like por página y no sería 
+		necesario tener un Map y con datos primitivos para los botones sobraía
+		(let confirmed: boolean | undefined; let shown: LikeView | undefined; y let timer: number | undefined;) a día de mañana, si quisiera tener un mismo botón al inicio y otro al final
+		habría confllictos y es el Map lo que hace que lo solucione
+
+		esta propuesta es de claude para evitar posibles problemas futuros. quizá el código
+		se ve algo más complekjo pero he decidido dejarlo así para practicar con Maps tb
 */
 
 // ===== lógica (TÚ) =====
@@ -119,8 +129,54 @@ async function loadLike(button: HTMLButtonElement) {
 }
 
 /*
-	función para el click del btn
+	función para enviar la petición a través del botón
+	dependiendo de se ha sido un PUT o DELETE
 */
+async function send(button: HTMLButtonElement) {
+	const path = button.dataset.path; // es path porque así es como le he puesto yo al data-*
+	const current = shown.get(button); // coges el estado que está viendos el lector
+
+	if (!current || !path) return;
+
+	// compara los valores del botón actual con el que había previamente de hacer el
+	// GET inical a la db y si es igual, no debe hacer nada
+	if (current.liked === confirmed.get(button)) return;
+
+	// dependiendo de si liked está en true, es que le ha dado like y por ende, PUT
+	// sino, es que le ha quitado el like, esta liked = false -> DELETE
+	const method = current.liked ? "PUT" : "DELETE";
+
+	// trycatch porque estamos juagndo con peticiones a una db que pueden fallar (o la conexión)
+	try {
+		// hacemos la petición con el método que esperamos
+		const resp = await fetch(`/api/likes/${path}`, { method });
+
+		// throw para que salga por el catch
+		if (!resp.ok)
+			throw new Error(`${method} in ${path} -> ${resp.status} status code`);
+
+		// guardamos la veriable liked como boolean
+		const { liked }: { liked: boolean } = await resp.json();
+
+		// pasamos el nuevo valor al confirmed para actualizarlo
+		confirmed.set(button, liked);
+	} catch (error) {
+		console.error(error);
+	}
+}
+/*
+añadimos el debounce en el botón.
+como hay un debounce por cada uno de los botónes (si hubier más de uno)
+crea un map para contenerlos y es de tipo btn -> number.
+este number es el id que devuelve el setTimeout que se usa después para
+cancelar el timeout con clearTimeout(id)
+
+el timers 
+*/
+
+// función para el click del btn
+const timers = new Map<HTMLButtonElement, number>();
+
 function onClick(button: HTMLButtonElement) {
 	// cogemos el botón actual que tenemos (es el que viene del GET)
 	const currentBtn = shown.get(button);
@@ -143,6 +199,13 @@ function onClick(button: HTMLButtonElement) {
 	shown.set(button, view);
 	render(button, view);
 	showFeedback(button, liked);
+
+	// llamo al timer y actualizo el contador de 1s cada vez que se hace click
+	clearTimeout(timers.get(button)); // cancela el anterior
+	timers.set(
+		button,
+		window.setTimeout(() => void send(button), 1000),
+	); // pone uno nuevo
 }
 
 // lanzo por cada botón la petición de loadLike
