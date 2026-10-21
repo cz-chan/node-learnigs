@@ -243,6 +243,32 @@ function onClick(button: HTMLButtonElement) {
 	); // pone uno nuevo
 }
 
+// función para evitar que las peticiones no mueran si alguien recargar la página miesntras
+// la petición aun no se ha enviado (no ha pasado 1s del debounce). la solución a esto es un
+// evento pagehide y un fetch con keepalive
+function flush() {
+	for (const [button, view] of shown) {
+		// este clear elimina los los sends que podrían haber programados(el flush lo va a hacer)
+		clearTimeout(timers.get(button));
+
+		const path = button.dataset.path;
+
+		// si lo que hay que enviar y el confirmed son lo mismo, salta al siguiente elemento
+		// del bucle for-of y como sólo hay uno, en principio ahí se queda.
+		// si pusiera un return, saldría del bucle y los posibles btns posteriores al que sea
+		// igual nunca se ejecutarán
+		if (!path || view.liked === confirmed.get(button)) continue;
+
+		// creo la petición dependiendo de si es liked = true o false
+		const method = view.liked ? "PUT" : "DELETE";
+
+		// no tiene await porque nadie espera la respuesta, pero sí quieres que se haga
+		// y la clave está en el keepalive que le dice al navegador que aunque esa página
+		// se cierre, termine la petición
+		void fetch(`/api/likes/${path}`, { method, keepalive: true });
+	}
+}
+
 // lanzo por cada botón la petición de loadLike
 for (const button of document.querySelectorAll<HTMLButtonElement>(
 	"[data-like-button]",
@@ -255,3 +281,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
 	// llamamos al btn y le damos la función onClick
 	button.addEventListener("click", () => onClick(button));
 }
+
+// se escucha en window y no en cada botón, porque el evento es de la página entera por eso
+// no va dentro del for
+window.addEventListener("pagehide", flush);
