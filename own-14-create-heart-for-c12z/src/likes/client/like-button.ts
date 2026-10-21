@@ -269,18 +269,26 @@ function flush() {
 	}
 }
 
-// lanzo por cada botón la petición de loadLike
-for (const button of document.querySelectorAll<HTMLButtonElement>(
-	"[data-like-button]",
-)) {
-	// loadLike es async, así que siempre devuelve una promesa.
-	// El void dice: "esta promesa no la espero, y lo hago a propósito" sino parecería
-	// que se me ha olvidado el await pero sería lo mimso que poner loadLike(button)
-	void loadLike(button);
+// necesito envolver esto en una funcioón por "culpa" de astro ya que al usar ClientRoute
+// le estoy diciendo al navegardor que lo que ya tiene ejecutado una vez, no lo vuelva a ejecutar
+// pero en mi caso praa visualizar los likes de manera dinámica necesito que se vuelva a ejecutar este
+// código, tengo que llamar a al afunción dentro de un "astro:page-load"
+// - > document.addEventListener("astro:page-load", initButtons);
+function initButtons() {
+	// lanzo por cada botón la petición de loadLike
+	for (const button of document.querySelectorAll<HTMLButtonElement>(
+		"[data-like-button]",
+	)) {
+		// loadLike es async, así que siempre devuelve una promesa.
+		// El void dice: "esta promesa no la espero, y lo hago a propósito" sino parecería
+		// que se me ha olvidado el await pero sería lo mimso que poner loadLike(button)
+		void loadLike(button);
 
-	// llamamos al btn y le damos la función onClick
-	button.addEventListener("click", () => onClick(button));
+		// llamamos al btn y le damos la función onClick
+		button.addEventListener("click", () => onClick(button));
+	}
 }
+document.addEventListener("astro:page-load", initButtons);
 
 // se escucha en window y no en cada botón, porque el evento es de la página entera por eso
 // no va dentro del for

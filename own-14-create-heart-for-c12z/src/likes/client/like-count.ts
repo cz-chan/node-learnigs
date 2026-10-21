@@ -17,9 +17,11 @@ import { renderCount } from "./like-view";
     <span data-count></span>
   </span>
 */
-const elements = document.querySelectorAll<HTMLElement>("[data-like-count]");
 
 async function loadCount() {
+	// necesito
+	const elements = document.querySelectorAll<HTMLElement>("[data-like-count]");
+
 	// si no hay elements, no hay nada eque hacer. sería una página que no hay nada
 	if (elements.length === 0) return;
 
@@ -112,4 +114,9 @@ async function loadCount() {
 	}
 }
 
-void loadCount();
+// necesito envolver esto en una funcioón por "culpa" de astro ya que al usar ClientRoute
+// le estoy diciendo al navegardor que lo que ya tiene ejecutado una vez, no lo vuelva a ejecutar
+// pero en mi caso praa visualizar los likes de manera dinámica necesito que se vuelva a ejecutar este
+// código, tengo que llamar a al afunción dentro de un "astro:page-load"
+// - > document.addEventListener("astro:page-load", loadCount);
+document.addEventListener("astro:page-load", loadCount);
