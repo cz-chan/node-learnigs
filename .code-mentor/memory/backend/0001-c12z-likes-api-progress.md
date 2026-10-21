@@ -46,12 +46,21 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual
+- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1 ✅, 8a.2 a medias)
 - [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 
 ## Current step
 
-Paso 8a en curso (2026-10-20). Actual: 8a.1 GET al cargar.
+2026-10-21: 8a.2 por piezas (pide explicación de cómo y porqué de cada pieza para escribir sus propios comentarios).
+✅ pieza 1: `shown.set` + `render` con `const view` en try y catch; `console.error(error)` (no se ve en la página, solo DevTools). ✅ pieza 2: `onClick` (invierte, count ±1 si no null, set, render, showFeedback) + `addEventListener` en el for; done check OK en navegador.
+Actual → pieza 3: `timers` Map + `send(button)` (compara `shown.liked` vs `confirmed.get`, PUT/DELETE, `confirmed.set`, error solo console.error, NO render con la respuesta) + en onClick clearTimeout/setTimeout 1000. Done check: 1 clic = PUT a 1s y recarga mantiene; 2 clics rápidos = 0 peticiones.
+Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
+Pendiente comentarios suyos: `currentBtn` → es el estado, no el botón; "si botón = null" → es count; borrar línea "showFeedback se importará"; "posterior GET" ya corregido.
+Al reanudar: mostrar primero el mapa general (backend ✅, 8a.1 ✅, 8a.2 actual…), porque se perdió ("no sé por dónde voy"). Confusiones de hoy: qué es showFeedback (UI: yuju/ouch, va en el clic) y dónde se compara (en send, 1s tras último clic).
+
+Paso 8a en curso (2026-10-20). 8a.1 escrito (`loadLike` + `confirmed` Map + for fuera de la función; falta que confirme 31 en navegador). Actual: 8a.2 clic. Decidido: lo que ve el lector vive en otro `Map<botón, LikeView>` (`shown`), no se lee del DOM (consistencia con `render(state)` y `confirmed`).
+Scripts movidos a `src/likes/client/` (2026-10-20): `like-view.ts` (yo: LikeView, render, showFeedback, renderCount, exportados), `like-button.ts` (tu loadLike, movido tal cual), `like-count.ts` (stub 8a.5). Componentes usan `<script src>` (Astro lo procesa igual; cualquier otro atributo lo desactiva). Importar solo lo que se usa (noUnusedLocals). 8a.5 (LikeCount) sin empezar, pospuesto por elección.
+8a.1 stuck: no sabía empezar (hint 5 con loadLike completo + explicación por bloques); creía que `confirmed` guarda lo que ve el cliente (→ es lo confirmado por el servidor; lo que ve el lector es otro estado); preguntó si el Map se limpia (→ se sobrescribe con set); metió el `for` dentro de `loadLike` (nunca se llama). Pendiente menor: catch con mensaje genérico sin path/status → volver a `console.error(error)`.
 
 8a dividido: 8a.1 GET al cargar → render + guardar `liked` confirmado (error → `render(b, {liked:false, count:null})`, comprobar `res.ok`) · 8a.2 clic optimista + showFeedback + debounce 1s + PUT/DELETE · 8a.3 una sola en vuelo (opción A) · 8a.4 pagehide + keepalive · 8a.5 LikeCount: 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`?? 0`).
 Hecho por mí (sin commit): `src/layouts/Layout.astro`, `src/components/{Heart,LikeButton,LikeCount}.astro` (markup, CSS por `aria-pressed`, helpers `render`, `showFeedback`, `renderCount`; zona `// lógica (TÚ)`), `src/pages/[...slug].astro` (getStaticPaths: ruta sección `kind:"section"` + rutas contenido `kind:"content"`), `src/pages/index.astro` (home, 4 por sección). Cargando = vacío sin número. astro check 0 errores; páginas 200 (incl. ñ).
