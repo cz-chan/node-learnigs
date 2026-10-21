@@ -60,6 +60,35 @@ const confirmed = new Map<HTMLButtonElement, boolean>();
 // este map es el que guarda el estado del like del cliente. tanto el liked como el count
 const shown = new Map<HTMLButtonElement, LikeView>();
 
+/*
+	añadimos el debounce en el botón.
+	como hay un debounce por cada uno de los botónes (si hubier más de uno)
+	crea un map para contenerlos y es de tipo btn -> number.
+	este number es el id que devuelve el setTimeout que se usa después para
+	cancelar el timeout con clearTimeout(id)
+*/
+
+const timers = new Map<HTMLButtonElement, number>();
+
+/*
+	este sería el 4o "estado" del botón: mientras se está enviando la petición. vigila
+	la línea del tiempo que no estaban vigilando los demás.
+
+	- confitmed -> vigila aquello que debería haber (futuro)
+	- shown -> muestra el presente/pasado del botón. lo que ve el usuario
+	- timers -> muestra el presente si se toca el botón y gaurda el estado para compararlo 
+	con el futuro. este evita enviar muchas peticiones seguidas
+	- inFlight -> guarda el estado mientras se está enviando la petición. este evita
+	enviar dos peticiones a la vez
+
+	creamos un set donde metemos el botón que se está pidiendo la petición. en caso de
+	no haber petición, no habrá nada dentro. en caso de haber algo pendiende, no se 
+	hará nada mientras esté este set con algo dentro
+
+	mientras haya una petición "en vuelo" y no se haya resuelto, este set estará lleno
+*/
+const inFlight = new Set<HTMLButtonElement>();
+
 async function loadLike(button: HTMLButtonElement) {
 	/*
 		este dataset es lo que daacceso a los atributos data-*. en este caso como estoy
@@ -133,6 +162,9 @@ async function loadLike(button: HTMLButtonElement) {
 	dependiendo de se ha sido un PUT o DELETE
 */
 async function send(button: HTMLButtonElement) {
+	// la primera línea de send tiene que ser el inFlight para que salga si ya se está enviando alhgo
+	if (inFlight.has(button)) return;
+
 	const path = button.dataset.path; // es path porque así es como le he puesto yo al data-*
 	const current = shown.get(button); // coges el estado que está viendos el lector
 
@@ -145,6 +177,10 @@ async function send(button: HTMLButtonElement) {
 	// dependiendo de si liked está en true, es que le ha dado like y por ende, PUT
 	// sino, es que le ha quitado el like, esta liked = false -> DELETE
 	const method = current.liked ? "PUT" : "DELETE";
+
+	// cuando se va a hacer la petición , justo antes, le añadimos al inFlight
+	// el botón para decirle que estamos en proceso. lo que "protejo" es ese fetch que se va a hacer
+	inFlight.add(button);
 
 	// trycatch porque estamos juagndo con peticiones a una db que pueden fallar (o la conexión)
 	try {
@@ -162,21 +198,20 @@ async function send(button: HTMLButtonElement) {
 		confirmed.set(button, liked);
 	} catch (error) {
 		console.error(error);
+		return; // si falla no se reintenta
+	} finally {
+		// sí o sí, falle o se haga, tenemos que vaciar el inFight
+		inFlight.delete(button);
 	}
-}
-/*
-añadimos el debounce en el botón.
-como hay un debounce por cada uno de los botónes (si hubier más de uno)
-crea un map para contenerlos y es de tipo btn -> number.
-este number es el id que devuelve el setTimeout que se usa después para
-cancelar el timeout con clearTimeout(id)
 
-el timers 
-*/
+	// send se llama a si misma (sin await) porque es la función que comprueba qeu shown y
+	// confirmed sean iguales y como estoy esperando a que inFlight acabe, el visitor puede
+	// haber dado un like o quitarlo mientras esta estaba en vuelo y para comprobarlo necesito
+	// volver a llamarla. en caso de que shown y confirmed sean iguales, no se llama y para
+	void send(button);
+}
 
 // función para el click del btn
-const timers = new Map<HTMLButtonElement, number>();
-
 function onClick(button: HTMLButtonElement) {
 	// cogemos el botón actual que tenemos (es el que viene del GET)
 	const currentBtn = shown.get(button);
