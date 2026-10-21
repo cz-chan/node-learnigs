@@ -43,8 +43,7 @@
 
 // ===== lógica (TÚ) =====
 // se carga desde LikeButton.astro con <script src>: astro lo procesa igual (ts, bundle,
-// una vez por página). el contrato con el html son los data-*: data-like-button, data-path.
-// showFeedback se importará en el 8a.2 (importarla sin usarla da error con noUnusedLocals)
+// una vez por pestaña). el contrato con el html son los data-*: data-like-button, data-path.
 import { render, showFeedback, type LikeView } from "./like-view.ts";
 
 /*
@@ -74,10 +73,10 @@ const timers = new Map<HTMLButtonElement, number>();
 	este sería el 4o "estado" del botón: mientras se está enviando la petición. vigila
 	la línea del tiempo que no estaban vigilando los demás.
 
-	- confitmed -> vigila aquello que debería haber (futuro)
-	- shown -> muestra el presente/pasado del botón. lo que ve el usuario
-	- timers -> muestra el presente si se toca el botón y gaurda el estado para compararlo 
-	con el futuro. este evita enviar muchas peticiones seguidas
+	- confirmed -> lo que ya tiene guardado el servidor (pasado confirmado)
+	- shown -> lo que ve el lector ahora. va por delante de confirmed mientras hace clics
+	- timers -> el id del setTimeout del debounce, para poder cancelarlo con clearTimeout
+	si vuelve a hacer clic. este evita enviar muchas peticiones seguidas
 	- inFlight -> guarda el estado mientras se está enviando la petición. este evita
 	enviar dos peticiones a la vez
 
@@ -86,6 +85,7 @@ const timers = new Map<HTMLButtonElement, number>();
 	hará nada mientras esté este set con algo dentro
 
 	mientras haya una petición "en vuelo" y no se haya resuelto, este set estará lleno
+
 */
 const inFlight = new Set<HTMLButtonElement>();
 
@@ -160,6 +160,14 @@ async function loadLike(button: HTMLButtonElement) {
 /*
 	función para enviar la petición a través del botón
 	dependiendo de se ha sido un PUT o DELETE
+
+	compara shown con confirmed: si son iguales no envía nada; si no, PUT o DELETE.
+	solo una petición en vuelo por botón (inFlight); al responder se vuelve a llamar
+	por si el lector cambió de idea mientras tanto. si falla, no se reintenta.
+
+	conocido y aceptado por ahora: si el lector navega (ClientRouter) antes de que salga
+	o responda esta petición, la página nueva puede mostrar el total viejo hasta recargar.
+	ver docs.md (navegación con ClientRouter / trabajo futuro).
 */
 async function send(button: HTMLButtonElement) {
 	// la primera línea de send tiene que ser el inFlight para que salga si ya se está enviando alhgo
@@ -170,8 +178,8 @@ async function send(button: HTMLButtonElement) {
 
 	if (!current || !path) return;
 
-	// compara los valores del botón actual con el que había previamente de hacer el
-	// GET inical a la db y si es igual, no debe hacer nada
+	// compara lo que ve el lector con lo último confirmado por el servidor (del GET inicial
+	// o del último PUT/DELETE) y si es igual, no debe hacer nada
 	if (current.liked === confirmed.get(button)) return;
 
 	// dependiendo de si liked está en true, es que le ha dado like y por ende, PUT
@@ -207,27 +215,28 @@ async function send(button: HTMLButtonElement) {
 	// send se llama a si misma (sin await) porque es la función que comprueba qeu shown y
 	// confirmed sean iguales y como estoy esperando a que inFlight acabe, el visitor puede
 	// haber dado un like o quitarlo mientras esta estaba en vuelo y para comprobarlo necesito
-	// volver a llamarla. en caso de que shown y confirmed sean iguales, no se llama y para
+	// volver a llamarla. en caso de que shown y confirmed sean iguales, la llamada sale
+	// enseguida (en el if de arriba) y ahí para
 	void send(button);
 }
 
 // función para el click del btn
 function onClick(button: HTMLButtonElement) {
-	// cogemos el botón actual que tenemos (es el que viene del GET)
-	const currentBtn = shown.get(button);
-	if (!currentBtn) return;
+	// cogemos el estado que ve el lector ahora (del GET inicial o de un clic anterior)
+	const current = shown.get(button);
+	if (!current) return;
 
 	/*
 		creamos la funcionalidad del botón
-			1. guardamos una variable likes para ser más fácil acceder a ella
+			1. guardamos una variable liked (el estado invertido) para ser más fácil acceder a ella
 			2. funcionalidad de like:
-				- si botón = null -> null. algo ha pasado y no ha venido
-				- si el botón tiene algún count sumamos o restamos dependiendo de si
+				- si count = null -> null. algo ha pasado y no ha venido
+				- si hay algún count sumamos o restamos dependiendo de si
 				liked es true (+1) o false (-1)
 	*/
-	const liked = !currentBtn.liked;
+	const liked = !current.liked;
 	const count =
-		currentBtn.count === null ? null : currentBtn.count + (liked ? 1 : -1);
+		current.count === null ? null : current.count + (liked ? 1 : -1);
 
 	// renderizamos el btn con la nueva puntuación
 	const view: LikeView = { liked, count };
@@ -243,9 +252,15 @@ function onClick(button: HTMLButtonElement) {
 	); // pone uno nuevo
 }
 
-// función para evitar que las peticiones no mueran si alguien recargar la página miesntras
-// la petición aun no se ha enviado (no ha pasado 1s del debounce). la solución a esto es un
-// evento pagehide y un fetch con keepalive
+/*
+	función para evitar que las peticiones no mueran si alguien recargar la página miesntras
+	la petición aun no se ha enviado (no ha pasado 1s del debounce). la solución a esto es un
+	evento pagehide y un fetch con keepalive
+
+	pagehide cubre los casos: cerrar la pestaña, recargar o salir a otra web.
+	no cubre navegar a otra página de esta web con ClientRouter (la pestaña no se descarga).
+	en esos casos el envío lo hace el timer, que sigue vivo
+*/
 function flush() {
 	for (const [button, view] of shown) {
 		// este clear elimina los los sends que podrían haber programados(el flush lo va a hacer)
@@ -254,7 +269,8 @@ function flush() {
 		const path = button.dataset.path;
 
 		// si lo que hay que enviar y el confirmed son lo mismo, salta al siguiente elemento
-		// del bucle for-of y como sólo hay uno, en principio ahí se queda.
+		// del bucle for-of. puede haber varios: con ClientRouter, shown guarda también los
+		// botones de las páginas visitadas antes en esta pestaña.
 		// si pusiera un return, saldría del bucle y los posibles btns posteriores al que sea
 		// igual nunca se ejecutarán
 		if (!path || view.liked === confirmed.get(button)) continue;
@@ -269,11 +285,11 @@ function flush() {
 	}
 }
 
-// necesito envolver esto en una funcioón por "culpa" de astro ya que al usar ClientRoute
-// le estoy diciendo al navegardor que lo que ya tiene ejecutado una vez, no lo vuelva a ejecutar
-// pero en mi caso praa visualizar los likes de manera dinámica necesito que se vuelva a ejecutar este
-// código, tengo que llamar a al afunción dentro de un "astro:page-load"
-// - > document.addEventListener("astro:page-load", initButtons);
+// necesito envolver esto en una función por "culpa" de astro: este módulo se ejecuta una sola
+// vez por pestaña, y con ClientRouter navegar no recarga la página, solo cambia el DOM.
+// para que cada página nueva cargue sus botones, la función se llama en "astro:page-load",
+// que salta en la primera carga y tras cada navegación. los botones se buscan dentro
+// de la función para coger los de la página actual.
 function initButtons() {
 	// lanzo por cada botón la petición de loadLike
 	for (const button of document.querySelectorAll<HTMLButtonElement>(
