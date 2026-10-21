@@ -7,7 +7,7 @@
   la home NO tendrá  data-likes-section mientra que en el section sí
 */
 
-import { renderCount } from "./like-view";
+import { renderCount } from "./like-view.ts";
 
 /*
   queiro obtener TODOS los elementos que puedan tener la cuenta de likes. estos llevan
@@ -19,7 +19,7 @@ import { renderCount } from "./like-view";
 */
 
 async function loadCount() {
-	// necesito
+	// busco los LikeCount dentro de la función para coger los de la página actual (ClientRouter)
 	const elements = document.querySelectorAll<HTMLElement>("[data-like-count]");
 
 	// si no hay elements, no hay nada eque hacer. sería una página que no hay nada
@@ -31,18 +31,18 @@ async function loadCount() {
 
 	// necesito un for-of porque elements es un NodeList y no existe .map pero sí funciona el bucle
 	for (const element of elements) {
-		const dataset = element.dataset.path;
-		if (dataset) {
-			paths.push(dataset);
+		const path = element.dataset.path;
+		if (path) {
+			paths.push(path);
 		}
 	}
 
 	/*
     ahora necesitamos coger el likesSetion. estops SOLO estarán dentro de las secciones
-    y en main dará undefined ya que no existe. OJO: data-likes-section pasa a likesSection
-    en camelCase
+    y en la home dará undefined ya que su <main> no lo tiene. OJO: data-likes-section pasa a
+    likesSection en camelCase
 
-    en [...slug].ts está el data-like-section:
+    en [...slug].astro está el data-likes-section:
       <main data-likes-section={props.section}>
 				<h1>{props.section}</h1>
 				<ul>
@@ -54,11 +54,10 @@ async function loadCount() {
 				</ul>
 			</main>
     
-    que devuelve la sección en la que te encuentras. en astro esta sección es la ruta en la que estás
-    después del dominio
+    que devuelve la sección en la que te encuentras. no se saca de la url: es props.section,
+    que getStaticPaths calcula con el mapa colección→sección
   */
 	const section = document.querySelector("main")?.dataset.likesSection;
-	console.log({ paths, section });
 
 	/*
     como mi API lee las urls a través de query params, necesito crear una url que este
@@ -87,7 +86,7 @@ async function loadCount() {
 		const resp = await fetch(url);
 		if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
-		// sacamos del resp.json() los distintos {paths: count}
+		// sacamos del resp.json() un objeto { path: count }, uno por path
 		const counts: Record<string, number> = await resp.json();
 
 		// hacemos un bucle forof para coger de cada data-* de cada elemento el path al que corresponde
@@ -104,8 +103,8 @@ async function loadCount() {
 	} catch (error) {
 		console.error(error);
 
-		// si hubiera algún error a la hora de renderizar, lis counts ni paths deberían salir por lo que
-		// se devuelve null en el mismo bucle forof
+		// si falla la petición (red o status) o algo a mitad del reparto, ningún count debería
+		// salir, por lo que se pinta null en el mismo bucle forof
 		for (const element of elements) {
 			// y para ser coherente, si un path no muestra el count, ninguno lo muestra por eso todo los
 			// elements aquí pasan a ser null
@@ -114,9 +113,8 @@ async function loadCount() {
 	}
 }
 
-// necesito envolver esto en una funcioón por "culpa" de astro ya que al usar ClientRoute
-// le estoy diciendo al navegardor que lo que ya tiene ejecutado una vez, no lo vuelva a ejecutar
-// pero en mi caso praa visualizar los likes de manera dinámica necesito que se vuelva a ejecutar este
-// código, tengo que llamar a al afunción dentro de un "astro:page-load"
-// - > document.addEventListener("astro:page-load", loadCount);
+// necesito envolver esto en una función por "culpa" de astro: este módulo se ejecuta una sola
+// vez por pestaña, y con ClientRouter navegar no recarga la página, solo cambia el DOM.
+// para que cada página nueva pida sus counts, loadCount se llama en "astro:page-load",
+// que salta en la primera carga y tras cada navegación.
 document.addEventListener("astro:page-load", loadCount);
