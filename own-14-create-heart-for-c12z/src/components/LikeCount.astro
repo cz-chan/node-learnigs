@@ -18,6 +18,6 @@ const { path } = Astro.props;
 </style>
 
 <script>
-	// ejecuta el módulo (lógica en src/likes/client/); astro lo procesa: ts, bundle, 1 vez por página
+	// ejecuta el módulo (lógica en src/likes/client/); astro lo procesa: ts, bundle, se ejecuta 1 vez por pestaña (ClientRouter); la carga va en astro:page-load
 	import "../likes/client/like-count.ts";
 </script>
