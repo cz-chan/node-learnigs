@@ -46,11 +46,13 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 5. `GET /api/likes/:path`
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
-- [ ] 8a. Tú: lógica de LikeButton + LikeCount ← actual (8a.1–8a.6 ✅ código; falta done check navegador de 8a.6; 8a.7 aceptado sin hacer)
-- [ ] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
+- [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.6 ✅; 8a.7 total viejo al navegar aceptado sin hacer)
+- [ ] 8b. Yo: UI ← actual (Heart, markup, estilos, feedback, aria) y prueba end-to-end
 - [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
 ## Current step
+
+2026-10-21 FIN DE SESIÓN: 8a ✅ cerrado. Done check 8a.6 OK en navegador (enlaces sin F5: counts, número del botón, PUT al segundo). SIGUIENTE → 8b (yo): repaso UI + prueba e2e completa. Abrir sesión nueva. Al reanudar: mapa general primero.
 
 2026-10-21: 8a.2 por piezas (pide explicación de cómo y porqué de cada pieza para escribir sus propios comentarios).
 ✅ pieza 1: `shown.set` + `render` con `const view` en try y catch; `console.error(error)` (no se ve en la página, solo DevTools). ✅ pieza 2: `onClick` (invierte, count ±1 si no null, set, render, showFeedback) + `addEventListener` en el for; done check OK en navegador.
@@ -66,12 +68,11 @@ HISTÓRICO: ACTUAL 8a.7 CAMBIO DE PLAN (2026-10-21): la versión de promesas (Ma
 DESCARTADO: ACTUAL 8a.7 (opción B elegida 2026-10-21): like + salir rápido → GET de la página nueva antes que el PUT (pagehide no salta con ClientRouter; el timer sí sigue). Plan por piezas: 1) `inFlight` Set → `Map<botón, Promise<void>>`; send síncrona: si hay promesa en vuelo → devolverla; checks → `Promise.resolve()`; si envía: promesa = request(...).then(ok → inFlight.delete + si ok `return send(button)`), set y return (delete en .then, no en finally de async, para que set vaya antes que delete). request async aparte: fetch, res.ok, confirmed.set, return true; catch → console.error, false (no reintenta). 2) `astro:before-preparation`: clearTimeout todos, `send` de cada botón de shown → array; envolver `event.loader` (original guardado, async: await Promise.all, await original()). Tope de espera OBLIGATORIO (Promise.race con ~800 ms–1 s) para no colgar la navegación. Debounce se queda en 1s (decidido). Requisito del usuario: no degradar UX ni carga (sin pendiente = coste 0; con pendiente = máx. el tope). Done check: like + clic a home <1s → home ya trae +1; Network: PUT termina antes del GET.
 ANTERIOR ACTUAL 8a.6 navegación ClientRouter (c12z lo usa, confirmado 2026-10-21): módulos se ejecutan 1 vez → al navegar por enlace no hay counts hasta F5. Arreglo: `elements` (y botones) DENTRO de la función + `document.addEventListener("astro:page-load", loadCount)` en vez de `void loadCount()`; cubre 1ª carga, enlaces y atrás dentro del sitio. Primero like-count.ts, luego like-button.ts (el for del final → función llamada en astro:page-load; pagehide de flush se queda). `pageshow`+`persisted` pasa a opcional (solo volver desde otra web). Done check: home → clic a /biblioteca (sin F5) → counts salen; 1 petición por navegación. docs.md "otros detalles" actualizado (navegación ClientRouter + bfcache).
 Explicado: `is:inline` no lo arregla (bfcache no ejecuta ningún script; además sin TS, sin import y 1 copia por componente = N peticiones); server islands tampoco (su fetch también es un script; 1 petición por isla; tiraría endpoints 5–7).
-Pendiente sus comentarios: `[...path].ts`→`[...slug].astro`; "en main dará undefined"→en la home; variable `dataset`→`path` (pieza 2); comentario "{paths, count}"→`{ path: count }`.
+Comentarios desfasados de like-button.ts/like-count.ts corregidos por mí a petición suya (2026-10-21): send, flush, initButtons/loadCount (ClientRouter), confirmed/shown/timers, currentBtn→current, dataset→path, import .ts, console.log quitado. astro check 0.
 Contexto bfcache (atrás no re-ejecuta scripts → números viejos) → `pageshow` + `event.persisted` → re-llamar loadCount (y loadLike). Error WebSocket en consola = HMR de astro dev, ignorar.
 SIGUIENTE (antiguo) → 8a.5 LikeCount (`like-count.ts`, stub): 1 petición por página (`main[data-likes-section]` → ?section=, si no ?paths=) y repartir (`counts[path] ?? 0`), `renderCount`.
 Elegido Map para los 3 estados (opción A) aunque hoy haya 1 botón por página; entiende que B (variables sueltas) falla callado con 2 botones.
 Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
-Pendiente comentarios suyos: `currentBtn` → es el estado, no el botón; "si botón = null" → es count; borrar línea "showFeedback se importará"; "posterior GET" ya corregido.
 Al reanudar: mostrar primero el mapa general (backend ✅, 8a.1 ✅, 8a.2 actual…), porque se perdió ("no sé por dónde voy"). Confusiones de hoy: qué es showFeedback (UI: yuju/ouch, va en el clic) y dónde se compara (en send, 1s tras último clic).
 
 Paso 8a en curso (2026-10-20). 8a.1 escrito (`loadLike` + `confirmed` Map + for fuera de la función; falta que confirme 31 en navegador). Actual: 8a.2 clic. Decidido: lo que ve el lector vive en otro `Map<botón, LikeView>` (`shown`), no se lee del DOM (consistencia con `render(state)` y `confirmed`).
