@@ -53,7 +53,8 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 
 2026-10-21: 8a.2 por piezas (pide explicación de cómo y porqué de cada pieza para escribir sus propios comentarios).
 ✅ pieza 1: `shown.set` + `render` con `const view` en try y catch; `console.error(error)` (no se ve en la página, solo DevTools). ✅ pieza 2: `onClick` (invierte, count ±1 si no null, set, render, showFeedback) + `addEventListener` en el for; done check OK en navegador.
-Actual → pieza 3: `timers` Map + `send(button)` (compara `shown.liked` vs `confirmed.get`, PUT/DELETE, `confirmed.set`, error solo console.error, NO render con la respuesta) + en onClick clearTimeout/setTimeout 1000. Done check: 1 clic = PUT a 1s y recarga mantiene; 2 clics rápidos = 0 peticiones.
+✅ pieza 3: `timers` Map (módulo) + `send` + clearTimeout/setTimeout en onClick. Verificado por él: PUT 201, DELETE 200. Falta confirmar: recarga mantiene estado; 2 clics rápidos = 0 peticiones. Después → 8a.3 (una sola petición en vuelo).
+Elegido Map para los 3 estados (opción A) aunque hoy haya 1 botón por página; entiende que B (variables sueltas) falla callado con 2 botones.
 Yo (2026-10-21): feedback "yuju/ouch" ahora sale encima y sube desvaneciéndose (keyframes en LikeButton.astro, 1.6s, reduced-motion; showFeedback sin timer, reinicia con offsetWidth).
 Pendiente comentarios suyos: `currentBtn` → es el estado, no el botón; "si botón = null" → es count; borrar línea "showFeedback se importará"; "posterior GET" ya corregido.
 Al reanudar: mostrar primero el mapa general (backend ✅, 8a.1 ✅, 8a.2 actual…), porque se perdió ("no sé por dónde voy"). Confusiones de hoy: qué es showFeedback (UI: yuju/ouch, va en el clic) y dónde se compara (en send, 1s tras último clic).
@@ -165,6 +166,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Stuck on: no veía por qué hace falta index.ts (→ enrutado por archivo: recurso vs listado); pensaba que "los dos params" no puede pasar (→ la URL es pública: curl/bots/bugs); respuesta por defecto `200 {}` sin no-store; `create(paths)` sin objeto (input `unknown` → tsc no lo ve, 0 errores en astro check); `"no-stroe"`; check de "ambos" puesto después de los `if` que hacen return (inalcanzable → opción B sin querer); `section && paths` como lista blanca (no ve `foo` ni `paths` repetido); añadió la condición nueva al lado de la vieja en vez de sustituirla.
 - Solved by: traza de cada query por los `if`; tabla size/1ª clave por caso; hint 5 con `size !== 1 || (key !== "paths" && key !== "section")`; diagrama de conjuntos (if 1 dentro de if 2) para ver el `if` sobrante; curl de los 8 casos.
 - Lesson: un handler responde a TODO lo que llega a su URL, no solo a lo que manda tu front: si no decides qué pasa con una entrada rara, lo decide el orden de tus `if`. Para lista blanca hay que mirar lo que llega (`searchParams.size`, `keys()`), no preguntar por lo que esperas (`.get("x")` no ve claves desconocidas ni repetidas). Los rechazos van antes de lo que acepta: el primer `if` con `return` gana. Si la condición A implica la B y responden igual, A sobra (aquí "vienen los dos" ⇒ `size ≥ 2`). Con `input: unknown` tsc no avisa de pasar un string en vez de `{ x }`: solo zod en runtime, prueba con curl. El 400 es para el desarrollador (Network/curl), no para el lector; el mensaje dice qué se acepta sin filtrar datos internos.
+
+### 8a.2 — clic optimista + debounce + PUT/DELETE (2026-10-21)
+
+- Did: `shown.set` antes de cada render, `onClick` (invertir + ±1 + showFeedback), `timers` + `send` (compara shown vs confirmed, PUT/DELETE, confirmed.set).
+- Stuck on: no entendía para qué `const view`; dudaba si `console.error` se muestra al lector; `fetch(\`/api/likes/${path}, ${method}\`)` (método dentro de la URL); `timers` creado dentro de `onClick`.
+- Solved by: explicación con trazas; el método va en el 2º argumento `{ method }`; mover `timers` a nivel de módulo.
+- Lesson: `fetch` recibe dos cosas: la URL y un objeto de opciones (`method`, `headers`, `body`); sin opciones siempre hace GET, así que si una petición "PUT" llega como GET, mira si el método se ha colado en la URL. Un estado que tiene que sobrevivir entre clics (temporizadores, Maps de estado) se crea una vez a nivel de módulo: si lo creas dentro de la función del evento, cada llamada empieza de cero y `clearTimeout` nunca encuentra nada que cancelar. Síntoma: el debounce no agrupa y salen varias peticiones.
 
 ## Where it lives in the repo
 
