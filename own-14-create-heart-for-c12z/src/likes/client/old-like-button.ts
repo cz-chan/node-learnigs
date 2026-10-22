@@ -44,7 +44,7 @@
 // ===== lógica (TÚ) =====
 // se carga desde LikeButton.astro con <script src>: astro lo procesa igual (ts, bundle,
 // una vez por pestaña). el contrato con el html son los data-*: data-like-button, data-path.
-import { render, showFeedback, type LikeView } from "./like-view.ts";
+import { render, showFeedback, type LikeView } from "./old-like-view.ts";
 
 /*
 	este confirmed es lo que la db guarda y después usa para comparar con la respuesta del 

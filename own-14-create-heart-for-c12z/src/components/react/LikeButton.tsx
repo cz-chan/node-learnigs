@@ -22,7 +22,9 @@ export default function LikeButton({ path }: Props) {
 
 	// "yuju!" / "ouch!" al pulsar. cada clic crea un id nuevo → el span cambia de key →
 	// React lo monta de cero → la animación css vuelve a empezar (sustituye al truco de offsetWidth)
-	const [feedback, setFeedback] = useState<{ text: string; id: number } | null>(null);
+	const [feedback, setFeedback] = useState<{ text: string; id: number } | null>(
+		null,
+	);
 	function showFeedback(liked: boolean) {
 		setFeedback({ text: liked ? "yuju!" : "ouch!", id: Date.now() });
 	}
@@ -40,7 +42,11 @@ export default function LikeButton({ path }: Props) {
 			{/* count null = sin número (cargando o error) */}
 			<span className={styles.count}>{shown.count ?? ""}</span>
 			{feedback && (
-				<span key={feedback.id} className={styles.feedback} aria-hidden="true">
+				<span
+					key={feedback.id}
+					className={styles.feedback}
+					aria-hidden="true"
+				>
 					{feedback.text}
 				</span>
 			)}
