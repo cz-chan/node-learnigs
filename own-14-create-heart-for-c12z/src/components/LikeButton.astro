@@ -12,10 +12,11 @@ const { path } = Astro.props;
 	data-like-button
 	data-path={path}
 	aria-pressed="false"
-	aria-label="me gusta"
 >
 	<Heart />
-	<span data-count></span>
+	{/* texto para lector de pantalla en vez de aria-label: aria-label pisaría el número */}
+	<span class="sr-only">me gusta</span>
+	<span class="count" data-count></span>
 	<span
 		class="feedback"
 		data-feedback
@@ -35,6 +36,19 @@ const { path } = Astro.props;
 		background: none;
 		font: inherit;
 		cursor: pointer;
+	}
+	/* hueco fijo para el número: no cambia el ancho al llegar ni al pasar de 9 a 10 */
+	.count {
+		min-width: 2ch;
+		font-variant-numeric: tabular-nums;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	/* relleno solo con like: el estado vive en aria-pressed, no en una clase */
 	.like-button[aria-pressed="true"] :global(.heart path) {

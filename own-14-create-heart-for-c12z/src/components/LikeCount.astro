@@ -8,12 +8,27 @@ const { path } = Astro.props;
 
 <span class="like-count" data-like-count data-path={path}>
 	<Heart />
-	<span data-count></span>
+	<span class="count" data-count></span>
+	{/* lector de pantalla: "32 me gusta" en vez de solo "32" */}
+	<span class="sr-only">me gusta</span>
 </span>
 
 <style>
 	.like-count :global(.heart path) {
 		fill: currentColor;
+	}
+	.count {
+		display: inline-block;
+		min-width: 2ch;
+		font-variant-numeric: tabular-nums;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>
 
