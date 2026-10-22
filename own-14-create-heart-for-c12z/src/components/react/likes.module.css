@@ -20,6 +20,16 @@
 	font: inherit;
 	cursor: pointer;
 }
+/* antes de hidratar (React aún no ha cargado) el botón es html sin onClick: astro pone el
+   atributo ssr en <astro-island> y lo quita al hidratar. mientras, se ve "esperando".
+   sin :global: los css modules solo renombran clases; etiquetas y atributos quedan igual */
+astro-island[ssr] .likeButton {
+	cursor: progress;
+	opacity: 0.6;
+}
+.likeButton {
+	transition: opacity 0.2s;
+}
 /* relleno solo con like: el estado vive en aria-pressed, no en una clase */
 .likeButton[aria-pressed="true"] .heart path {
 	fill: currentColor;
