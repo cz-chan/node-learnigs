@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql) · trainee (promesas/async avanzado)
 mode: guided-feature
-updated: 2026-10-21
+updated: 2026-10-22
 ---
 
 ## Agreement
@@ -47,10 +47,16 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 6. `PUT` + `DELETE` con cookie (Max-Age 6 meses, Path=/api/likes)
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
 - [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.6 ✅; 8a.7 total viejo al navegar aceptado sin hacer)
-- [ ] 8b. Yo: UI ← actual (Heart, markup, estilos, feedback, aria) y prueba end-to-end
-- [ ] 8c. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
+- [x] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
+- [ ] 8c. ← actual. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
 ## Current step
+
+2026-10-22 8c: React instalado (bun; react 19.3.1, @astrojs/react 7.0.0) + react() en astro.config + jsx en tsconfig. Decidido: LikeCount se queda vanilla (1 petición/página; React daría N). Decidido: 1 LikeButton por página → estado dentro de la isla; varios botones mismo path = store fuera de React por path (nanostores/useSyncExternalStore) apuntado en docs.md trabajo futuro (el usuario lo señaló; el Map vanilla tampoco lo resolvía: clave = botón, no path). docs.md accesibilidad actualizado (sr-only, no aria-label). 8c.1 ✅ (yo): src/components/react/{Heart.tsx, LikeButton.tsx, likes.module.css}; [...slug].astro usa LikeButton client:load. node_modules mezclado pnpm+bun por mi error → usuario debe `rm -rf node_modules && bun install`. ACTUAL → 8c.2 (TÚ): shown con useState + onClick optimista + showFeedback. Siguen: 8c.3 useEffect GET+cleanup · 8c.4 useRef confirmed/timer/inFlight + send · 8c.5 cleanup al desmontar envía pendiente (keepalive) · 8c.6 parpadeo localStorage (decidir).
+
+2026-10-22 8b ✅ (done check navegador OK del usuario). ACTUAL → 8c islas React: acordar nivel React + instalar @astrojs/react.
+
+2026-10-22 8b en curso (yo): API e2e con curl contra dev 21/21 OK (db limpiada: the-mom-test 32, notas/the-mom-test 1). UI: aria-label quitado del botón (pisaba el número) → `.sr-only` "me gusta" en LikeButton y LikeCount; `.count` min-width 2ch + tabular-nums (sin salto al llegar el número); comentarios Astro `{/* */}` (no llegan al HTML). astro check 0. FALTA: done check navegador del usuario. Conocido (no bloquea): clic antes de que responda el GET inicial no hace nada (onClick sale si no hay shown).
 
 2026-10-21 FIN DE SESIÓN: 8a ✅ cerrado. Done check 8a.6 OK en navegador (enlaces sin F5: counts, número del botón, PUT al segundo). SIGUIENTE → 8b (yo): repaso UI + prueba e2e completa. Abrir sesión nueva. Al reanudar: mapa general primero.
 
@@ -214,6 +220,12 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Did: `flush` envía lo pendiente al salir de la página con `fetch(..., { keepalive: true })`.
 - Stuck on: no sabía cómo empezar (hint 5 con código explicado bloque a bloque).
 - Lesson: los temporizadores mueren con la página; para no perder trabajo pendiente, escucha `pagehide` (una vez, en `window`) y envía con `keepalive`, que deja al navegador terminar la petición aunque la página ya no exista. Duplicar un PUT no pasa nada porque es idempotente (`ON CONFLICT DO NOTHING`). En un bucle, `continue` salta a la siguiente vuelta; `return` saldría de toda la función.
+
+### 8b — UI + prueba e2e (yo, 2026-10-22)
+
+- Did: likes.http entero con curl (21/21); sr-only "me gusta" en vez de aria-label; hueco fijo para el número; comentarios Astro.
+- Stuck on: nothing
+- Lesson: `aria-label` sustituye todo el texto del elemento para el lector de pantalla: si dentro hay un dato que cambia (el número), no se oye nunca; texto oculto visualmente (`.sr-only`) suma en vez de sustituir.
 
 ## Where it lives in the repo
 
