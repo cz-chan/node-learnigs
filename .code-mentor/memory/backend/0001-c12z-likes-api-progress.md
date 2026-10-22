@@ -52,6 +52,12 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 
 ## Current step
 
+2026-10-22 FIN DE SESIÓN. Hecho tras checkpoint: (TÚ) onClick con confirmed null → showLoading() + return; (yo) showLoading() "cargando…" en zona UI; CSS `astro-island[ssr] .likeButton` atenuado + cursor progress hasta hidratar (Astro quita `ssr` al hidratar; sin :global, css modules solo renombran clases). Explicado: hidratación (client:load = hidrata cuando baja el JS; antes el botón es html sin onClick; en dev más lento que en build). SIGUIENTE → 8c.4 pieza 2: timers + inFlight useRef + send. Al reanudar: mapa general primero.
+
+2026-10-22 8c.3 ✅ (useEffect [path] + loadLike async dentro + void; sin cleanup: path no cambia en la isla) y 8c.4 pieza 1 ✅ (confirmed = useRef<boolean|null>(null); try → liked; catch → false (opción B, idempotente); onClick sale si null). Done check Slow 4G OK: no deja dar like hasta que carga. Comentarios corregidos por mí a petición suya. SIGUIENTE → 8c.4 pieza 2: timers + inFlight como useRef, send (copiar de old-like-button.ts: Map→.current, sin button/dataset), debounce en onClick con clearTimeout/setTimeout. Luego 8c.5 cleanup al desmontar envía pendiente (keepalive) + pagehide. Abrir sesión nueva.
+
+2026-10-22 8c.2 ✅ (useState<LikeView> + onClick: liked una vez, ternario null, setShown objeto nuevo; probado en navegador). Archivos vanilla renombrados: old-LikeButton.astro, old-like-button.ts, old-like-view.ts (copia; like-view.ts sigue en uso por LikeCount y el tipo). UI (yo): span del número no se pinta si count null (sin hueco; acepta salto pequeño al cargar). Pendiente menor del usuario: showFeedback(liked) en vez de !shown.liked, comentarios l.20/23-24 desfasados, console.log({shown}). SIGUIENTE → 8c.3 useEffect: GET inicial + cleanup (valor inicial vuelve a count null).
+
 2026-10-22 8c: React instalado (bun; react 19.3.1, @astrojs/react 7.0.0) + react() en astro.config + jsx en tsconfig. Decidido: LikeCount se queda vanilla (1 petición/página; React daría N). Decidido: 1 LikeButton por página → estado dentro de la isla; varios botones mismo path = store fuera de React por path (nanostores/useSyncExternalStore) apuntado en docs.md trabajo futuro (el usuario lo señaló; el Map vanilla tampoco lo resolvía: clave = botón, no path). docs.md accesibilidad actualizado (sr-only, no aria-label). 8c.1 ✅ (yo): src/components/react/{Heart.tsx, LikeButton.tsx, likes.module.css}; [...slug].astro usa LikeButton client:load. node_modules mezclado pnpm+bun por mi error → usuario debe `rm -rf node_modules && bun install`. ACTUAL → 8c.2 (TÚ): shown con useState + onClick optimista + showFeedback. Siguen: 8c.3 useEffect GET+cleanup · 8c.4 useRef confirmed/timer/inFlight + send · 8c.5 cleanup al desmontar envía pendiente (keepalive) · 8c.6 parpadeo localStorage (decidir).
 
 2026-10-22 8b ✅ (done check navegador OK del usuario). ACTUAL → 8c islas React: acordar nivel React + instalar @astrojs/react.
@@ -227,6 +233,20 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Stuck on: nothing
 - Lesson: `aria-label` sustituye todo el texto del elemento para el lector de pantalla: si dentro hay un dato que cambia (el número), no se oye nunca; texto oculto visualmente (`.sr-only`) suma en vez de sustituir.
 
+### 8c.2 — shown con useState (2026-10-22)
+
+- Did: `shown` como `useState<LikeView>`; `onClick` calcula `liked`/`count` y llama a `setShown` con objeto nuevo.
+- Stuck on: tipo escrito a mano sin `null` en vez de `LikeView`; `shown.count = 0` (mutar estado + inventar número); creía que `!shown.liked` en showFeedback funcionaba porque "feedback empieza como yuju"; usó `setShown.count`; no veía la suma porque el inicial era `count: null`.
+- Solved by: usar el tipo compartido; ternario `null ? null : ±1`; traza de que `setShown` no cambia `shown` hasta el siguiente render.
+- Lesson: en React el estado de un render es de solo lectura: se cambia solo con el setter y siempre con un objeto nuevo (si mutas el viejo, React compara, ve el mismo objeto y no repinta). `setShown(x)` no cambia `shown` en esa misma función: `shown` sigue siendo el valor viejo hasta que React vuelve a ejecutar el componente; por eso calcula el valor nuevo una vez en una const y úsala en todo. `null` = "no sé": no lo conviertas en 0, mejor no mostrar número que uno falso.
+
+### 8c.3 + 8c.4 pieza 1 — useEffect GET + confirmed con useRef (2026-10-22)
+
+- Did: `useEffect(..., [path])` con `loadLike` async dentro y `void loadLike()`; `confirmed` como `useRef`, guarda liked del GET (false si falla); `onClick` ignora clics mientras `confirmed` es null.
+- Stuck on: no sabía cómo hacer fetch dentro de useEffect (declaró la función sin llamarla; mezcló await con .then que devolvía undefined); no entendía para qué `confirmed`; creía que ref "no se repinta aunque se recargue"; `let` en vez de `const` para el ref; escribió el comentario del `if` sin el `if`.
+- Solved by: patrón efecto normal + función async dentro + `void`; explicación sin código (servidor vs lo que ve el lector, null = "aún no sé"); trazas de render.
+- Lesson: el efecto no puede ser async porque React espera que devuelva nada o un cleanup, no una promesa: declara la función async dentro y llámala con `void` (nadie espera el resultado; ella misma hace setState). `useRef` = caja que sobrevive a los re-renders y cuyo cambio no repinta (F5 sí la borra): para lo que hay que recordar pero no se ve. Si hay un estado "aún no sé" (null), bloquea las acciones que dependen de él, o la respuesta que llega tarde pisará lo que hizo el usuario.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
@@ -234,6 +254,7 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - `own-14-create-heart-for-c12z/likes.http`
 - `own-14-create-heart-for-c12z/src/db/` (schema.sql, queries.sql, postgresql.types.md)
 - `own-14-create-heart-for-c12z/src/lib/db.ts`, `src/pages/api/health.ts`, `src/pages/api/likes/[...path].ts`, `src/pages/api/likes/index.ts`, `src/config/cookies.ts`, `astro.config.mjs`
+- `own-14-create-heart-for-c12z/src/components/react/` (LikeButton.tsx, Heart.tsx, likes.module.css) · vanilla de referencia: `src/components/old-LikeButton.astro`, `src/likes/client/old-like-button.ts`, `old-like-view.ts`
 - `own-14-create-heart-for-c12z/src/likes/` (domain/dtos, likes.datasource.ts, domain/errors/CustomError.ts, infrastructure, index.ts), `src/config/regex.ts`, `src/config/valid-paths.ts`
 
 ## Course references (revisar antes de pedir ayuda)
@@ -245,6 +266,10 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Paso 8a: `13-restAPI-websockets/public/`, `12.1-frontend`
 
 ## Assets
+
+- React — useState: https://react.dev/reference/react/useState (oficial)
+- React — useEffect (Fetching data with Effects): https://react.dev/reference/react/useEffect (oficial)
+- Astro — Sharing state between islands: https://docs.astro.build/en/recipes/sharing-state-islands/ (oficial)
 
 - MDN — String.prototype.normalize(): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize (oficial)
 - TypeScript 4.9 — operador satisfies: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html (oficial)
