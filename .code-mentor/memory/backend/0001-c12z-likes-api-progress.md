@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql) · trainee (promesas/async avanzado)
 mode: guided-feature
-updated: 2026-10-22
+updated: 2026-10-23
 ---
 
 ## Agreement
@@ -48,9 +48,11 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
 - [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.6 ✅; 8a.7 total viejo al navegar aceptado sin hacer)
 - [x] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
-- [ ] 8c. ← actual. Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
+- [ ] 8c. ← actual (8c.1–8c.4 ✅). Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
 ## Current step
+
+2026-10-23 8c.4 ✅ (pieza 2: wanted/timer/inFlight refs + send + debounce; done check navegador OK). SIGUIENTE → 8c.5: enviar el pendiente con keepalive al salir. Dos casos: a) pagehide (cerrar/recargar/otra web) → listener en useEffect con cleanup removeEventListener; b) navegación ClientRouter → Astro desmonta la isla en astro:after-swap (comprobado en node_modules/astro/dist/runtime/server/astro-island.js) → cleanup del useEffect. Ambos llaman a una `flush` (clearTimeout + si wanted≠confirmed → fetch keepalive). Ojo 8a.7: el GET de la página nueva puede adelantar al PUT (aceptado). Luego 8c.6 parpadeo. Pendiente menor: comentario cabecera de `send` y bloque duplicado en el if de `send`.
 
 2026-10-22 FIN DE SESIÓN. Hecho tras checkpoint: (TÚ) onClick con confirmed null → showLoading() + return; (yo) showLoading() "cargando…" en zona UI; CSS `astro-island[ssr] .likeButton` atenuado + cursor progress hasta hidratar (Astro quita `ssr` al hidratar; sin :global, css modules solo renombran clases). Explicado: hidratación (client:load = hidrata cuando baja el JS; antes el botón es html sin onClick; en dev más lento que en build). SIGUIENTE → 8c.4 pieza 2: timers + inFlight useRef + send. Al reanudar: mapa general primero.
 
@@ -126,12 +128,14 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 ## Log
 
 ### 8a.6 navegación ClientRouter + 8a.7 aceptado (2026-10-21)
+
 - Did: like-count y like-button pasan a `astro:page-load` con la búsqueda de elementos dentro de la función. Decidido aceptar el total viejo al navegar <1 s tras un like.
 - Stuck on: no entendió la versión con promesas guardadas en Map + .then + recursión (3 explicaciones: traza, tabla, simulación en Node). Antes: `Request` tapaba la global.
 - Solved by: cambiar a una versión simple (sondeo de inFlight) y, al final, aceptar el caso y dejarlo como trabajo futuro.
 - Lesson: con `ClientRouter` los scripts de módulo corren una vez por pestaña; lo que debe pasar en cada página va en `astro:page-load` y todo lo que lee el DOM va dentro de esa función. `querySelectorAll` es una foto, no se actualiza sola. Un bug que solo da un número viejo hasta recargar puede aceptarse si arreglarlo cuesta complejidad que aún no dominas: anótalo en el design doc y sigue.
 
 ### 8a.5 LikeCount (2026-10-21)
+
 - Did: `loadCount` en `like-count.ts`: elements → paths → section de `<main>` → URLSearchParams → 1 fetch → repartir `counts[path] ?? 0` → catch pinta null.
 - Stuck on: no sabía por dónde empezar ni qué hacer con URLSearchParams; le pasó un string (salía `clave=`), olvidó `/` inicial, puso paths.join en la rama section; llamó `paths` a un solo path (shadowing).
 - Solved by: piezas pequeñas con traza de valores; ejemplo de URLSearchParams con otro caso (búsqueda).
@@ -160,7 +164,7 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 ### 3. Conexión Astro → Neon — 2026-10-16
 
 - Did: schema `astro:env` (`DATABASE_URL`, server/secret), opción A (una variable; local = rama dev, Vercel = main), `src/lib/db.ts` con `neon()`, `api/health.ts` devuelve `{"count":4}` validado con zod. tsconfig → `astro/tsconfigs/strictest`.
-- Stuck on: `loadEnvFile()` en db.ts (rompería en Vercel, no hay .env); TS2305 en `astro:env/server` (faltaba `astro sync`); `sql(\`…\`)` en vez de tagged template; query a nivel de módulo; dev server arrancado antes de cambiar `.env` (error "Wrong URL scheme"); `count` llegaba como string.
+- Stuck on: `loadEnvFile()` en db.ts (rompería en Vercel, no hay .env); TS2305 en `astro:env/server` (faltaba `astro sync`); `sql(\`…\`)`en vez de tagged template; query a nivel de módulo; dev server arrancado antes de cambiar`.env`(error "Wrong URL scheme");`count` llegaba como string.
 - Solved by: usar `astro:env`; `astro sync`; quitar paréntesis; mover query dentro del GET; reiniciar dev server; `::int`.
 - Lesson: en Astro las variables las carga y valida Astro al arrancar, no tú: cambiar `.env` o el schema exige reiniciar el dev server y `astro sync` para los tipos. `` sql`…${v}` `` separa SQL y valores (parámetros $1) y es lo que evita inyección; `sql(`…`)` mezcla todo en un string. Postgres devuelve `bigint` y el driver lo da como string para no perder precisión: castear a `::int` en la query. Lo que devuelve la db es `any`: `as` solo promete el tipo, zod lo comprueba; con `noUncheckedIndexedAccess` `rows[0]` puede ser undefined.
 
@@ -210,7 +214,7 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 ### 8a.2 — clic optimista + debounce + PUT/DELETE (2026-10-21)
 
 - Did: `shown.set` antes de cada render, `onClick` (invertir + ±1 + showFeedback), `timers` + `send` (compara shown vs confirmed, PUT/DELETE, confirmed.set).
-- Stuck on: no entendía para qué `const view`; dudaba si `console.error` se muestra al lector; `fetch(\`/api/likes/${path}, ${method}\`)` (método dentro de la URL); `timers` creado dentro de `onClick`.
+- Stuck on: no entendía para qué `const view`; dudaba si `console.error` se muestra al lector; `fetch(\`/api/likes/${path}, ${method}\`)`(método dentro de la URL);`timers`creado dentro de`onClick`.
 - Solved by: explicación con trazas; el método va en el 2º argumento `{ method }`; mover `timers` a nivel de módulo.
 - Lesson: `fetch` recibe dos cosas: la URL y un objeto de opciones (`method`, `headers`, `body`); sin opciones siempre hace GET, así que si una petición "PUT" llega como GET, mira si el método se ha colado en la URL. Un estado que tiene que sobrevivir entre clics (temporizadores, Maps de estado) se crea una vez a nivel de módulo: si lo creas dentro de la función del evento, cada llamada empieza de cero y `clearTimeout` nunca encuentra nada que cancelar. Síntoma: el debounce no agrupa y salen varias peticiones.
 
@@ -247,6 +251,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Solved by: patrón efecto normal + función async dentro + `void`; explicación sin código (servidor vs lo que ve el lector, null = "aún no sé"); trazas de render.
 - Lesson: el efecto no puede ser async porque React espera que devuelva nada o un cleanup, no una promesa: declara la función async dentro y llámala con `void` (nadie espera el resultado; ella misma hace setState). `useRef` = caja que sobrevive a los re-renders y cuyo cambio no repinta (F5 sí la borra): para lo que hay que recordar pero no se ve. Si hay un estado "aún no sé" (null), bloquea las acciones que dependen de él, o la respuesta que llega tarde pisará lo que hizo el usuario.
 
+### 8c.4 pieza 2 — wanted/timer/inFlight + send + debounce (2026-10-23)
+
+- Did: refs `wanted` (último liked del lector), `timer` (id del setTimeout), `inFlight` (boolean); `wanted.current` actualizado junto a cada setShown (GET try/catch + onClick); `send` async dentro del componente (lee solo refs + path; `inFlight=true` antes del fetch, false en finally, `void send()` tras el finally); debounce en onClick con clearTimeout + `setTimeout(send, 1000)`. Done check navegador OK (1 clic → PUT 201; 2 rápidos → 0; Slow 4G PUT→DELETE en serie; recarga mantiene).
+- Stuck on: PUT no salía y DELETE sí → `send` leía `shown.liked` (valor del render anterior, stale closure) y había invertido `method` para compensar; no veía para qué `send` si ya había fetch en useEffect (GET vs PUT/DELETE); dudas con clearTimeout y con el `void send()` final; faltaba `inFlight.current = true`.
+- Solved by: traza de renders (cada render = llamada nueva, `shown` constante local) + ejemplo JS puro de closure; tabla GET (efecto, al montar) vs PUT/DELETE (evento, tras clic); traza con red lenta de un clic perdido sin `void send()`.
+- Lesson: en React cada render es una llamada nueva a la función del componente y `shown` es una constante de esa llamada; `setShown` no la cambia, pide otro render con otra constante. Una función creada en un render (onClick, el callback de setTimeout, una async tras await) ve para siempre el estado de ESE render. Si una función se ejecuta "más tarde" y necesita el valor de ahora, léelo de un `useRef` (mismo objeto en todos los renders) que actualizas a la vez que el estado. Síntoma típico: la lógica "va un clic por detrás" o te ves tentado a invertir una condición para que funcione. Acciones del usuario (clic) van en manejadores de eventos, no en useEffect.
+
 ## Where it lives in the repo
 
 - `own-14-create-heart-for-c12z/docs.md` (design doc)
@@ -269,6 +280,7 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 
 - React — useState: https://react.dev/reference/react/useState (oficial)
 - React — useEffect (Fetching data with Effects): https://react.dev/reference/react/useEffect (oficial)
+- React — You Might Not Need an Effect (Sending a POST request): https://react.dev/learn/you-might-not-need-an-effect (oficial)
 - Astro — Sharing state between islands: https://docs.astro.build/en/recipes/sharing-state-islands/ (oficial)
 
 - MDN — String.prototype.normalize(): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize (oficial)
