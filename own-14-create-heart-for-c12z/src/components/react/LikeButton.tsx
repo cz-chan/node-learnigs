@@ -45,21 +45,67 @@ export default function LikeButton({ path }: Props) {
 	const confirmed = useRef<boolean | null>(null);
 
 	/*
-		este wanted lo vamos a usar para guardar el estado del liked del shown del lector entre los 
-		renders ya que un useRef no cambia. queremos esto para mantener la persistencia del estado
-		que lee el lector vs confirmed y después compararlas. si != se hará PUT/DELETE.
+		wanted guarda el último liked que ve el lector. es un useRef porque la ref es el mismo
+		objeto en todos los renders: send, flush y el setTimeout (creados en renders anteriores)
+		leen siempre el valor de ahora, mientras que shown es una constante de cada render.
+		se compara con confirmed: si != se hará PUT/DELETE.
 
-		el wanted SIEMPRE teine que estar al día con shown y setShown por lo que se tiene que llamar
-		en aquellos sitios donde este shown se actualiza
+		el wanted SIEMPRE tiene que estar al día con shown, por lo que se actualiza en
+		los mismos sitios donde se llama a setShown con un liked
 
-		es útil para el debounce y que este wanted almacena el valor del shown en todo momento.
-		si el usuario dejha de hacer click, es cuando se compara. por eso también necesitamos +
-		el debounce timer (setTimeout) que guarda el id del timer para comparar cuál es el último
-		y no ejecutar los anteriores
+		timer guarda el id del setTimeout del debounce, para poder cancelarlo con clearTimeout
+		en el siguiente clic. inFlight = true mientras hay un PUT/DELETE sin responder
 	*/
 	const wanted = useRef<boolean>(false);
 	const timer = useRef<number | undefined>(undefined);
 	const inFlight = useRef<boolean>(false);
+
+	/*
+		el flush es para mandar la petición pendiente aún cuando el usuario se ha ido
+		(cierra pestaña, recarga o comabia de web) -> pagehide para evitar que no se pierda
+		ese like. aunque no pasaría nada, no sería significativo no tenerlo, lo hago para 
+		saber cómo se hace y que esto puede existir y pasar
+	
+		solo se ejecuta al salir: en pagehide (cerrar, recargar, otra web) o al desmontar la isla
+		(navegar a otra página del sitio con ClientRouter). y solo envía si confirmed != wanted
+	*/
+	function flush() {
+		// cancela el debounce pendiente: el envío se hace aquí, ya, no dentro de 1 s
+		clearTimeout(timer.current);
+
+		// no envía si confirmed = wanted (no hay nada pendiente) o si confirmed es null:
+		// aún no ha llegado la respuesta del GET → no sé qué hay en la db → no envío
+		// (si no, un lector con like que sale antes del GET mandaría un DELETE sin haber hecho clic)
+		if (confirmed.current === wanted.current || confirmed.current === null)
+			return;
+
+		// si wanted es true, significa que quiere dar like por ende, PUT, sino DELETE
+		const method = wanted.current ? "PUT" : "DELETE";
+
+		// sin await: nadie espera la respuesta (la página se va). keepalive le dice al navegador
+		// que termine la petición aunque la página ya no exista
+		void fetch(`/api/likes/${path}`, { method, keepalive: true });
+	}
+
+	// este efecto no envía nada: decide CUÁNDO se llama a flush (flush decide QUÉ enviar).
+	// con [] se ejecuta una vez DESPUÉS de montar, y su cleanup una vez al desmontar.
+	// registrar flush una sola vez vale porque flush solo lee refs (siempre al día), no shown
+	useEffect(() => {
+		// no ejecuta flush: lo registra para que el navegador lo llame cuando haya pagehide
+		// (cerrar pestaña, recargar o ir a otra web)
+		window.addEventListener("pagehide", flush);
+
+		// cleanup: React lo ejecuta al desmontar. con ClientRouter, Astro desmonta la isla al
+		// navegar a otra página del sitio, y ahí NO hay pagehide. hace dos cosas:
+		return () => {
+			// 1. quita el listener que montó este componente; si no, se queda colgado y en el
+			// próximo pagehide se ejecutaría un flush de una isla muerta (la isla nueva registra el suyo)
+			window.removeEventListener("pagehide", flush);
+
+			// 2. envía ya lo pendiente (navegar dentro del sitio). es la primera vez que se ejecuta flush
+			flush();
+		};
+	}, []);
 
 	// usamos useEffect porque siginifica "despues de pintar, ejecuta esto, dependiendo de X"
 	useEffect(() => {
@@ -137,8 +183,9 @@ export default function LikeButton({ path }: Props) {
 		}
 
 		// invierto liked una sola vez y lo uso para todo (setShown y showFeedback).
-		// ojo: setShown no cambia shown en esta función; shown sigue siendo el valor viejo
-		// hasta el siguiente render, por eso no se lee shown después del setShown.
+		// ojo: setShown no cambia shown en esta función; shown es una constante de este render
+		// y sigue con el valor viejo (el nuevo llega en el siguiente render, en otra constante),
+		// por eso no se lee shown después del setShown.
 		// count: si es null (no sé el total) sigue null; si no, +1 al dar like y -1 al quitarlo
 		const liked = !shown.liked;
 		const count = shown.count === null ? null : shown.count + (liked ? +1 : -1);
@@ -159,21 +206,19 @@ export default function LikeButton({ path }: Props) {
 	}
 
 	/*
-		creo esta función send dentro de este componente porque me hace falta para los
-		debounces y saber si ya hay alguna petición en vuelo y cortar aquellas que vayan
-		detrás y para las peticiuones PUT/DELETE ya que el useEffect con el fetch es el GET,
-		no son los PUTs/DELETEs
+		send hace el PUT/DELETE (el useEffect con fetch es solo el GET inicial). la llama el
+		debounce de onClick 1 s después del último clic, y ella misma al terminar.
+		está dentro del componente porque usa las refs y path.
 
-		por tantop, es la lçogica que se haría si la petición se manda. cúando se hace una petición?
-			- si inFlight != true se podría
+		cuándo envía:
+			- si no hay otra petición en vuelo (inFlight false): solo una a la vez
 			- si confirmed != wanted.current
 	*/
 	async function send() {
-		// la primera linea: si hay un inFlight tengo que salirme porque no quiero enviar hasta acabar
+		// la primera linea: si hay una petición en vuelo salgo; el void send() del final la recogerá
 		if (inFlight.current === true) return;
-		// inFlight.current = false; // no hace falta porqeu por defecto ya sería false si pasa el if
 
-		// si lo que ve el usuario es lo mismo que lo que hay en la db, no se hace nada
+		// si lo que quiere el lector (wanted) es lo mismo que lo confirmado en la db, no se hace nada
 		// es wanted.current y no shown.liked porque setShown nunca cambia esa constante.
 		// Lo que hace es pedir un render nuevo, y ese render crea otra shown. Las funciones
 		// creadas en el render anterior siguen viendo la vieja para siempre por lo que
