@@ -48,9 +48,11 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
 - [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.6 ✅; 8a.7 total viejo al navegar aceptado sin hacer)
 - [x] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
-- [ ] 8c. ← actual (8c.1–8c.4 ✅). Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
+- [ ] 8c. ← actual (8c.1–8c.5 ✅). Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
 
 ## Current step
+
+2026-10-23 8c.5 ✅ (flush + pagehide + cleanup al desmontar; done check navegador OK). SIGUIENTE → 8c.6 parpadeo: decidir si se hace. Problema: al cargar sale 🤍 sin número hasta que llega el GET y luego ❤️ 32. Opción A: localStorage por path (liked) leído en useEffect (no en el useState inicial → hydration mismatch con el HTML del servidor). Opción B: aceptarlo (ya hay CSS atenuado hasta hidratar + "cargando…"). Después: cerrar 8c → pasar a c12z (borrar health.ts, old-*, send comentado en like-button.ts; checklist de despliegue abajo).
 
 2026-10-23 8c.4 ✅ (pieza 2: wanted/timer/inFlight refs + send + debounce; done check navegador OK). SIGUIENTE → 8c.5: enviar el pendiente con keepalive al salir. Dos casos: a) pagehide (cerrar/recargar/otra web) → listener en useEffect con cleanup removeEventListener; b) navegación ClientRouter → Astro desmonta la isla en astro:after-swap (comprobado en node_modules/astro/dist/runtime/server/astro-island.js) → cleanup del useEffect. Ambos llaman a una `flush` (clearTimeout + si wanted≠confirmed → fetch keepalive). Ojo 8a.7: el GET de la página nueva puede adelantar al PUT (aceptado). Luego 8c.6 parpadeo. Pendiente menor: comentario cabecera de `send` y bloque duplicado en el if de `send`.
 
@@ -257,6 +259,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Stuck on: PUT no salía y DELETE sí → `send` leía `shown.liked` (valor del render anterior, stale closure) y había invertido `method` para compensar; no veía para qué `send` si ya había fetch en useEffect (GET vs PUT/DELETE); dudas con clearTimeout y con el `void send()` final; faltaba `inFlight.current = true`.
 - Solved by: traza de renders (cada render = llamada nueva, `shown` constante local) + ejemplo JS puro de closure; tabla GET (efecto, al montar) vs PUT/DELETE (evento, tras clic); traza con red lenta de un clic perdido sin `void send()`.
 - Lesson: en React cada render es una llamada nueva a la función del componente y `shown` es una constante de esa llamada; `setShown` no la cambia, pide otro render con otra constante. Una función creada en un render (onClick, el callback de setTimeout, una async tras await) ve para siempre el estado de ESE render. Si una función se ejecuta "más tarde" y necesita el valor de ahora, léelo de un `useRef` (mismo objeto en todos los renders) que actualizas a la vez que el estado. Síntoma típico: la lógica "va un clic por detrás" o te ves tentado a invertir una condición para que funcione. Acciones del usuario (clic) van en manejadores de eventos, no en useEffect.
+
+### 8c.5 — flush al salir: pagehide + cleanup al desmontar (2026-10-23)
+
+- Did: `flush` (clearTimeout, sale si confirmed === wanted o confirmed null, fetch keepalive con method según wanted); `useEffect(..., [])` registra `pagehide` → flush; cleanup: removeEventListener + `flush()` (navegación ClientRouter: Astro desmonta la isla en astro:after-swap, no hay pagehide). Done check navegador OK (recarga, enlace interno <1 s, entrar con like + recargar rápido sin DELETE).
+- Stuck on: no veía si flush era función o useEffect; olvidó `flush()` en el cleanup; luego volvió a hacer addEventListener en el cleanup (listener colgado de isla muerta); sin guarda de `confirmed null` → salir antes del GET mandaba DELETE y borraba un like real; comentarios decían que el efecto "ejecuta" flush / se ejecuta "antes de crear".
+- Solved by: reparto QUÉ (flush, función) vs CUÁNDO (useEffect); traza montar A → navegar → montar B → cerrar (flush_A y flush_B); traza de null vs false; comentarios corregidos por mí a petición suya.
+- Lesson: un useEffect con `[]` se ejecuta una vez DESPUÉS de montar y su cleanup una vez al desmontar; el cleanup deshace lo que montó ese componente (removeEventListener) y no debe registrar nada nuevo, porque el componente siguiente monta el suyo. `addEventListener(fn)` solo registra fn, no la ejecuta. Una función registrada una sola vez sigue sirviendo si solo lee refs. Cualquier envío automático (debounce, pagehide, desmontar) debe respetar el estado "aún no sé" (null), igual que el clic.
 
 ## Where it lives in the repo
 
