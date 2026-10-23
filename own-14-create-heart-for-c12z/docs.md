@@ -46,7 +46,9 @@ sequenceDiagram
 
 las opciones para identificar a un lector sin login son cookies o local storage.
 
-descarto local storage porque el servidor no lo recibe por sí solo: tendría que leerlo con javascript y enviarlo a mano en cada petición. además, no hace falta guardar el estado del like en el navegador, ya que la db es mi única fuente de verdad y el servidor dice si el lector ya dio like al cargar la página. por último, cualquier script inyectado en la página podría leerlo.
+descarto local storage para identificar al lector porque el servidor no lo recibe por sí solo: tendría que leerlo con javascript y enviarlo a mano en cada petición. además, cualquier script inyectado en la página podría leerlo y robar el identificador. la db es mi única fuente de verdad: el servidor dice si el lector ya dio like al cargar la página.
+
+local storage sí se usa, pero solo como caché visual del botón (ver "estados del botón"): guarda el último `liked` y `count` que vio el lector en cada contenido, para pintarlos mientras llega el GET. no decide nada ni se envía al servidor: cuando responde el GET, su valor pisa el de la caché. que un script pueda leerlo no importa, porque `count` es público y `liked` no identifica al lector.
 
 en mi caso, es más útil una cookie porque es el servidor el que necesita reconocer al lector en cada petición. el servidor la creará con un uuid solo cuando el lector dé like (haga un PUT), nunca antes: si no existe esa interacción, no tiene sentido identificarle.
 
@@ -322,7 +324,7 @@ los componentes solo reciben el `path` como prop. `liked` y `count` no pueden se
 
 #### estados del botón
 
-- **cargando:** mientras responde el GET, [corazón vacío sin número o se muestra "..." o un spin].
+- **cargando:** mientras responde el GET, corazón vacío sin número. si el lector ya visitó ese contenido en este navegador, se pinta lo último que vio (`liked` y `count` desde local storage, clave `likes:<path>`) para que no parpadee. es solo visual: el botón no acepta clics hasta que responde el GET (muestra "cargando…"), y al responder el GET su valor pisa el de la caché. acepto que el número pueda saltar (p. ej. 32 → 34) si otros dieron like entretanto. si local storage no está disponible (modo privado, bloqueado) o el valor guardado no es válido, se comporta como sin caché.
 - **sin like:** corazón vacío (outline) y el total.
 - **con like:** corazón relleno (filled) y el total.
 - **error al cargar:** corazón vacío, sin número pero pulsable.
