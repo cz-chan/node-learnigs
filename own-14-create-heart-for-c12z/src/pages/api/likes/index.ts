@@ -25,6 +25,7 @@ import type { APIRoute } from "astro";
 import { likesDatasource } from "../../../likes/index.ts";
 import { LikesByPathsDTO } from "../../../likes/domain/dtos/likes-by-paths.dto.ts";
 import { LikesBySectionDTO } from "../../../likes/domain/dtos/likes-by-section.dto.ts";
+import { handleError } from "../../../likes/presentation/handle-error.ts";
 
 export const prerender = false;
 
@@ -78,12 +79,18 @@ export const GET: APIRoute = async ({ url }) => {
 				{ status: error.statusCode, headers: { "Cache-Control": "no-store" } },
 			);
 
-		const result = await likesDatasource.countByPaths(dto);
+		// necesito envolver el .countByPaths en un try/catch por si acaso falla con el
+		// componente de handle-error para manejar el mensaje y los errores que ve el usuario
+		try {
+			const result = await likesDatasource.countByPaths(dto);
 
-		return Response.json(result, {
-			status: 200,
-			headers: { "Cache-Control": "no-store" },
-		});
+			return Response.json(result, {
+				status: 200,
+				headers: { "Cache-Control": "no-store" },
+			});
+		} catch (error) {
+			return handleError(error);
+		}
 	}
 
 	// ===== query para ?section=
@@ -95,10 +102,16 @@ export const GET: APIRoute = async ({ url }) => {
 			{ headers: { "Cache-Control": "no-store" }, status: error.statusCode },
 		);
 
-	const result = await likesDatasource.countBySection(dto);
+	// necesito envolver el .countBySection en un try/catch por si acaso falla con el
+	// componente de handle-error para manejar el mensaje y los errores que ve el usuario
+	try {
+		const result = await likesDatasource.countBySection(dto);
 
-	return Response.json(result, {
-		status: 200,
-		headers: { "Cache-Control": "no-store" },
-	});
+		return Response.json(result, {
+			status: 200,
+			headers: { "Cache-Control": "no-store" },
+		});
+	} catch (error) {
+		return handleError(error);
+	}
 };

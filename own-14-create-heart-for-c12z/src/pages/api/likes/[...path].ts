@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
-import { ContentLikeDTO } from "../../../likes/domain/dtos/content-like.dto";
-import { likesDatasource } from "../../../likes";
+import { ContentLikeDTO } from "../../../likes/domain/dtos/content-like.dto.ts";
+import { likesDatasource } from "../../../likes/index.ts";
 import { COOKIE_AGE, COOKIE_NAME } from "../../../config/cookies.ts";
+import { handleError } from "../../../likes/presentation/handle-error.ts";
 
 export const prerender = false;
 
@@ -52,9 +53,15 @@ export const GET: APIRoute = async ({ params, cookies }) => {
 	// 	secure: true,
 	// });
 
-	const status = await likesDatasource.getStatus(dto);
+	// necesito envolver el .getStatus en un try/catch por si acaso falla con el
+	// componente de handle-error para manejar el mensaje y los errores que ve el usuario
+	try {
+		const status = await likesDatasource.getStatus(dto);
 
-	return Response.json(status, { headers: { "Cache-Control": "no-store" } });
+		return Response.json(status, { headers: { "Cache-Control": "no-store" } });
+	} catch (error) {
+		return handleError(error);
+	}
 };
 
 export const PUT: APIRoute = async ({ params, cookies }) => {
@@ -143,17 +150,23 @@ export const PUT: APIRoute = async ({ params, cookies }) => {
 	}
 
 	// agrego el like
-	const result = await likesDatasource.addLike(likeDto);
+	// necesito envolver el .addLike en un try/catch por si acaso falla con el
+	// componente de handle-error para manejar el mensaje y los errores que ve el usuario
+	try {
+		const result = await likesDatasource.addLike(likeDto);
 
-	// con esto veo la cookie que envio. aunque ponga visitor=hola, la cookie se crea bien
-	// const mycookie = cookies.get("visitor");
-	// console.log({ result, mycookie });
+		// con esto veo la cookie que envio. aunque ponga visitor=hola, la cookie se crea bien
+		// const mycookie = cookies.get("visitor");
+		// console.log({ result, mycookie });
 
-	// devuelvo el like y status: 200 si uya estaba (no hace nada), 201 si lo ha añadido nuevo
-	return Response.json(result, {
-		status: result.created ? 201 : 200,
-		headers: { "Cache-Control": "no-store" },
-	});
+		// devuelvo el like y status: 200 si uya estaba (no hace nada), 201 si lo ha añadido nuevo
+		return Response.json(result, {
+			status: result.created ? 201 : 200,
+			headers: { "Cache-Control": "no-store" },
+		});
+	} catch (error) {
+		return handleError(error);
+	}
 };
 
 export const DELETE: APIRoute = async ({ params, cookies }) => {
@@ -171,10 +184,16 @@ export const DELETE: APIRoute = async ({ params, cookies }) => {
 			{ status: err.statusCode, headers: { "Cache-Control": "no-store" } },
 		);
 
-	const result = await likesDatasource.removeLike(dto);
+	// necesito envolver el .removeLike en un try/catch por si acaso falla con el
+	// componente de handle-error para manejar el mensaje y los errores que ve el usuario
+	try {
+		const result = await likesDatasource.removeLike(dto);
 
-	return Response.json(result, {
-		status: 200,
-		headers: { "Cache-Control": "no-store" },
-	});
+		return Response.json(result, {
+			status: 200,
+			headers: { "Cache-Control": "no-store" },
+		});
+	} catch (error) {
+		return handleError(error);
+	}
 };
