@@ -53,6 +53,8 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 
 ## Current step
 
+2026-10-27 FIN DE SESIÓN. Nada pendiente en own-14. Próxima sesión (nueva): paso 9 → limpieza (health.ts, old-*, send comentado, no-store, 500 genérico) + brechas de despliegue (rate limit Cloudflare, cerrar *.vercel.app, límites de gasto Neon/Vercel, rol db mínimo privilegio). Opcionales anotados abajo.
+
 2026-10-27 8c.6 ✅ → 8c cerrado. Done check navegador OK (localStorage `likes:<path>` se crea; Slow 4G ❤️ con GET pending; borrar cookie → ❤️ caché → 🤍 GET). SIGUIENTE → 9: pasar a c12z (borrar health.ts, old-*, send comentado en like-button.ts; checklist de despliegue abajo). Pendiente de él: cabecera de readCache/saveCache describe pasos que no hace ("lo elimino y lo vuelvo a hacer").
 
 2026-10-26 8c.6 en curso. Re-explicado con traza (parpadeo, localStorage, por qué en useEffect). Pregunta confirmed-desde-caché: respondió mal (creía PUT comparando con shown; creía que flush guarda en caché). Corregido con traza: clic invierte → DELETE (send compara confirmed vs wanted); flush envía al servidor → con confirmed=true de caché y wanted=false inicial, borra un like real sin clic. Entendido. SIGUIENTE: escribe pieza 1 (readCache/saveCache fuera del componente), luego 2 (leer en useEffect[path], solo setShown) y 3 (guardar tras GET OK y en onClick si count !== null).
