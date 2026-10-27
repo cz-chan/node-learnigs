@@ -19,7 +19,7 @@ concepts:
   ]
 level: mid (node/ts) · junior (sql) · trainee (promesas/async avanzado)
 mode: guided-feature
-updated: 2026-10-23
+updated: 2026-10-27
 ---
 
 ## Agreement
@@ -48,9 +48,14 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 - [x] 7. `GET ?paths=` + `?section=` (lista blanca de query params)
 - [x] 8a. Tú: lógica de LikeButton + LikeCount (8a.1–8a.6 ✅; 8a.7 total viejo al navegar aceptado sin hacer)
 - [x] 8b. Yo: UI (Heart, markup, estilos, feedback, aria) y prueba end-to-end
-- [ ] 8c. ← actual (8c.1–8c.5 ✅). Tú: pasar LikeButton/LikeCount a islas React (c12z = Astro + islas React). Map→useState (shown) / useRef (confirmed, timers, inFlight); onClick en JSX; render desaparece. Opción A de parpadeo (localStorage en useEffect, no en useState inicial → hydration mismatch) a decidir aquí.
+- [x] 8c. Tú: pasar LikeButton a isla React (8c.1–8c.6 ✅; LikeCount se queda vanilla). Map→useState (shown) / useRef (confirmed, wanted, timer, inFlight); onClick en JSX; caché localStorage visual (opción A).
+- [ ] 9. ← actual. Pasar a c12z (borrar health.ts, old-*, send comentado en like-button.ts; checklist de despliegue)
 
 ## Current step
+
+2026-10-27 8c.6 ✅ → 8c cerrado. Done check navegador OK (localStorage `likes:<path>` se crea; Slow 4G ❤️ con GET pending; borrar cookie → ❤️ caché → 🤍 GET). SIGUIENTE → 9: pasar a c12z (borrar health.ts, old-*, send comentado en like-button.ts; checklist de despliegue abajo). Pendiente de él: cabecera de readCache/saveCache describe pasos que no hace ("lo elimino y lo vuelvo a hacer").
+
+2026-10-26 8c.6 en curso. Re-explicado con traza (parpadeo, localStorage, por qué en useEffect). Pregunta confirmed-desde-caché: respondió mal (creía PUT comparando con shown; creía que flush guarda en caché). Corregido con traza: clic invierte → DELETE (send compara confirmed vs wanted); flush envía al servidor → con confirmed=true de caché y wanted=false inicial, borra un like real sin clic. Entendido. SIGUIENTE: escribe pieza 1 (readCache/saveCache fuera del componente), luego 2 (leer en useEffect[path], solo setShown) y 3 (guardar tras GET OK y en onClick si count !== null).
 
 2026-10-23 FIN DE SESIÓN. 8c.5 ✅. 8c.6 sin empezar (nada escrito en LikeButton.tsx); plan y docs.md listos (ver entrada siguiente). Comentarios de LikeButton.tsx corregidos por mí a petición suya (wanted/timer/inFlight, flush, useEffect pagehide, onClick shown, cabecera send). Explicado: solo se cachea en páginas visitadas (GET de LikeButton o clic); descartado guardar count desde listados (LikeCount no trae liked, mezcla componentes). PREGUNTA PENDIENTE al reanudar: ¿poner confirmed.current desde la caché? (respuesta esperada: no; es suposición, confirmed = lo confirmado por servidor; si se pusiera, onClick y flush enviarían basándose en un dato no confirmado). Al reanudar: mapa general primero.
 
@@ -262,6 +267,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Solved by: traza de renders (cada render = llamada nueva, `shown` constante local) + ejemplo JS puro de closure; tabla GET (efecto, al montar) vs PUT/DELETE (evento, tras clic); traza con red lenta de un clic perdido sin `void send()`.
 - Lesson: en React cada render es una llamada nueva a la función del componente y `shown` es una constante de esa llamada; `setShown` no la cambia, pide otro render con otra constante. Una función creada en un render (onClick, el callback de setTimeout, una async tras await) ve para siempre el estado de ESE render. Si una función se ejecuta "más tarde" y necesita el valor de ahora, léelo de un `useRef` (mismo objeto en todos los renders) que actualizas a la vez que el estado. Síntoma típico: la lógica "va un clic por detrás" o te ves tentado a invertir una condición para que funcione. Acciones del usuario (clic) van en manejadores de eventos, no en useEffect.
 
+### 8c.6 — caché visual en localStorage (2026-10-26 → 2026-10-27)
+
+- Did: `readCache(path)` (getItem `likes:${path}`, JSON.parse a `unknown`, narrowing con `typeof`/`in`, null si falla) y `saveCache(path, view)` (setItem + stringify, try/catch silencioso) fuera del componente; leer en el cuerpo del `useEffect([path])` antes de `void loadLike()` → `setShown(cached)`; guardar tras el GET OK y en onClick si `count !== null`; confirmed/wanted no se tocan. Done check navegador OK.
+- Stuck on: creía que confirmed desde caché haría PUT (comparaba con shown) y que flush guarda en caché; no conocía localStorage; clave distinta en get/set (`path` vs `likes:${path}`); comprobación de objeto invertida (`data !== null && typeof data !== "object"`); creía que había que borrar antes de guardar; dos veces leyó la caché dentro de `loadLike` tras el await (y quitó el saveCache).
+- Solved by: traza confirmed/wanted/shown con caché falsa (flush borra un like real sin clic); explicación + ejemplo `readPrefs` (tema oscuro); línea de tiempo t=0 vs t=800; hint 5 con las líneas exactas.
+- Lesson: `confirmed` solo lo escribe el servidor; una suposición (caché) solo puede ir a lo que se ve (`shown`), nunca a lo que decide envíos, o `send`/`flush` actuarán sobre datos falsos. localStorage guarda strings (stringify/parse), `setItem` pisa el valor anterior y puede lanzar (storage bloqueado) → try/catch. Lo leído de fuera es `unknown`: valida en positivo con `typeof` + `in` y devuelve null si no encaja. Dentro de una función async, todo lo que va después de un `await` corre cuando llega la respuesta, no al montar: para hacer algo "ya", ponlo antes de lanzar la promesa. Clave de get y set: misma función o misma plantilla, si no el dato existe y nunca se encuentra (como los paths con dominio del paso 2).
+
 ### 8c.5 — flush al salir: pagehide + cleanup al desmontar (2026-10-23)
 
 - Did: `flush` (clearTimeout, sale si confirmed === wanted o confirmed null, fetch keepalive con method según wanted); `useEffect(..., [])` registra `pagehide` → flush; cleanup: removeEventListener + `flush()` (navegación ClientRouter: Astro desmonta la isla en astro:after-swap, no hay pagehide). Done check navegador OK (recarga, enlace interno <1 s, entrar con like + recargar rápido sin DELETE).
@@ -293,6 +305,7 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - React — useEffect (Fetching data with Effects): https://react.dev/reference/react/useEffect (oficial)
 - React — You Might Not Need an Effect (Sending a POST request): https://react.dev/learn/you-might-not-need-an-effect (oficial)
 - Astro — Sharing state between islands: https://docs.astro.build/en/recipes/sharing-state-islands/ (oficial)
+- MDN — localStorage (es): https://developer.mozilla.org/es/docs/Web/API/Window/localStorage (oficial)
 
 - MDN — String.prototype.normalize(): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize (oficial)
 - TypeScript 4.9 — operador satisfies: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html (oficial)
