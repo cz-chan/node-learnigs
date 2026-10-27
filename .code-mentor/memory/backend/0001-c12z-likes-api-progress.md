@@ -53,6 +53,8 @@ Hecho: todo `likes.http` responde como dice docs.md, y el like sobrevive a recar
 
 ## Current step
 
+2026-10-27 9 (limpieza en own-14 antes de c12z): no-store + 500 genérico ✅ con `handleError` (`src/likes/presentation/handle-error.ts`) + try/catch en los 5 handlers. Done check: db falsa → 5×500 JSON no-store genérico; db dev → 200/404 con no-store. Quedan: borrar health.ts, old-*, send comentado; brechas de despliegue. Pendiente mío: node_modules quedó con layout pnpm (propuesto rm -rf + bun install, sin respuesta).
+
 2026-10-27 FIN DE SESIÓN. Nada pendiente en own-14. Próxima sesión (nueva): paso 9 → limpieza (health.ts, old-*, send comentado, no-store, 500 genérico) + brechas de despliegue (rate limit Cloudflare, cerrar *.vercel.app, límites de gasto Neon/Vercel, rol db mínimo privilegio). Opcionales anotados abajo.
 
 2026-10-27 8c.6 ✅ → 8c cerrado. Done check navegador OK (localStorage `likes:<path>` se crea; Slow 4G ❤️ con GET pending; borrar cookie → ❤️ caché → 🤍 GET). SIGUIENTE → 9: pasar a c12z (borrar health.ts, old-*, send comentado en like-button.ts; checklist de despliegue abajo). Pendiente de él: cabecera de readCache/saveCache describe pasos que no hace ("lo elimino y lo vuelvo a hacer").
@@ -268,6 +270,13 @@ Otras brechas antes de desplegar: a) la URL `*.vercel.app` va directa a Vercel y
 - Stuck on: PUT no salía y DELETE sí → `send` leía `shown.liked` (valor del render anterior, stale closure) y había invertido `method` para compensar; no veía para qué `send` si ya había fetch en useEffect (GET vs PUT/DELETE); dudas con clearTimeout y con el `void send()` final; faltaba `inFlight.current = true`.
 - Solved by: traza de renders (cada render = llamada nueva, `shown` constante local) + ejemplo JS puro de closure; tabla GET (efecto, al montar) vs PUT/DELETE (evento, tras clic); traza con red lenta de un clic perdido sin `void send()`.
 - Lesson: en React cada render es una llamada nueva a la función del componente y `shown` es una constante de esa llamada; `setShown` no la cambia, pide otro render con otra constante. Una función creada en un render (onClick, el callback de setTimeout, una async tras await) ve para siempre el estado de ESE render. Si una función se ejecuta "más tarde" y necesita el valor de ahora, léelo de un `useRef` (mismo objeto en todos los renders) que actualizas a la vez que el estado. Síntoma típico: la lógica "va un clic por detrás" o te ves tentado a invertir una condición para que funcione. Acciones del usuario (clic) van en manejadores de eventos, no en useEffect.
+
+### 9a — no-store + 500 genérico con handleError (2026-10-27)
+
+- Did: `handleError(error: unknown): Response` (CustomError → su status/mensaje; resto → console.error + 500 genérico; siempre no-store) en `src/likes/presentation/`; try/catch con `return handleError(error)` en getStatus, addLike, removeLike, countByPaths, countBySection. Imports con `.ts`.
+- Stuck on: olvidó `console.error` (error invisible también para él); en el catch de countByPaths faltaba `return` y no sabía qué pasaba.
+- Solved by: traza: Response creado y descartado → cae al bloque de section → 400 "section" con Neon caído.
+- Lesson: en Astro un error lanzado en un endpoint no llega a ningún middleware de errores como en Express 5: Astro devuelve su propio 500 (HTML, sin no-store, en dev con el nombre del error). Captúralo tú y traduce con una función que DEVUELVE un Response; sin `return` delante, ese Response se pierde y la función sigue ejecutándose (tsc no avisa). Al cliente, mensaje genérico; a ti, `console.error` con el detalle. No pongas helpers en `src/pages/`: cada .ts ahí es una ruta.
 
 ### 8c.6 — caché visual en localStorage (2026-10-26 → 2026-10-27)
 
