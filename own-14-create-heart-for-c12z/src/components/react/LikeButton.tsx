@@ -3,6 +3,86 @@ import type { LikeView } from "../../likes/client/like-view.ts";
 import Heart from "./Heart.tsx";
 import styles from "./likes.module.css";
 
+/*
+	localstorage es una función que tiene el navegador que permite guardar texto plano
+	entre sesiones y de manera "permanente" en el usuario
+
+	lo que tengo que hacer con el localStorage es un readCache y un saveCahe
+
+	en el readCache (solo necesito el path):
+		1. obtener de la caché el string que haya (si === null, return null, no habíua caché)
+		2. transformar ese string a algo de tipo unknown con .parse
+		3. validar los tipos de ese unknown diciéndo qué es lo que tiene que tener y ser
+		4. devuelvo un LikeView que sería lo que debería haber en la caché, sino null ya que
+		al ser opcional, no hay errores de lectura
+
+	en el saveCache (necesito el path y el objeto a guardar, el like: LikeView):
+	  1. no me hace falta validar nada porqeu ya viene validaddo de la db
+		2. el objeto like hay que pasarlo a string (stringify)
+		3. lo mandas al strorage con .setItem(path, obj)
+		4. en caso de error; hubo un error al guardar en la caché
+		
+	asset-> https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
+
+		tenemos varios puntos donde se toca el localStorage:
+
+			1º: sería cuando el lector llega a la página y antes de que se haga cualquier fetch,
+		se lee el storage y se coloca el objeto como el setShown provisional hasta que se haga
+		el GET
+			2º: se realiza el fetch y se compueba que si el count != null se cambia este storage por 
+		los nuevos valores
+			3º: en el onClick el nuevo estado del objeto se guarda como el nuevo localStorage.
+
+	de este modo el lector solo varía un parpadeo repentino al pasar del 1º al 2º
+*/
+function readCache(path: string): LikeView | null {
+	// para trabajar con localStorage también es necesario hacerlo dentro de un trycatch
+	try {
+		// cogemos el obj en forma de string del localStorage y si es null (no hay), no leemos nada
+		const raw = localStorage.getItem(`likes:${path}`);
+		if (raw === null) return null;
+
+		// damos el tipo unknown a la data ya que no sabemos qué es lo que vamos a obtener pero sí
+		// sabemos qué es lo que queremos un {liked: boolean, count: number} por lo que hacemos todas
+		// las validaciones pertinentes (en positivo) y si todas pasan, devolvermos el obj, sino null
+		const data: unknown = JSON.parse(raw);
+		if (
+			typeof data === "object" &&
+			data !== null &&
+			"liked" in data && // le decimos que tiene que haber algo con el nombre liked
+			typeof data.liked === "boolean" && // ese lliked tiene que ser boolean
+			"count" in data && // le decimos que tiene que haber algo con el nombre count
+			typeof data.count === "number" // ese count debe ser un número
+		)
+			return { liked: data.liked, count: data.count };
+
+		return null;
+	} catch (error) {
+		console.error(error);
+		// al ser  la caché algo opcional, en caso de error, no pasaría nada
+		return null;
+	}
+}
+
+// este devuelve void porque lo único que hace es guardar en caché, no tiene que devolver nada
+// recibe tanto el path como los likes ya que es lo que necesita para guardarlo
+function saveCache(path: string, likes: LikeView): void {
+	try {
+		// hay que hacer un stringify porque solo se peude enviar string tipo '{"liked":true,"count":32}'
+		const data = JSON.stringify(likes);
+
+		// en este punto no necesitaríamos validar nada ya que lo que viene es de la db
+		// y eso ya estaría validado en otros puntos a excepción del readCache
+
+		localStorage.setItem(`likes:${path}`, data);
+
+		// removeItem solo haría falta si quisieras dejar la clave vacía, y aquí no es el caso
+	} catch {
+		// al ser  la caché algo opcional, en caso de error, no pasaría nada
+		console.error("error saving in cache");
+	}
+}
+
 // solo el path: liked y count dependen de la cookie del lector → los pide el navegador
 type Props = { path: string };
 
@@ -126,6 +206,12 @@ export default function LikeButton({ path }: Props) {
 
 				// pongo en el like tanto el count como el liked de lo que me devuelva la db
 				setShown({ liked, count });
+
+				// 2º punto de control del localStorage -> actualizamos el valor si count != null
+				if (count !== null) {
+					// guardamos el caché para que este sea su nuevo caché por defecto
+					saveCache(path, { liked, count });
+				}
 			} catch (error) {
 				console.error(error);
 				/*
@@ -148,6 +234,15 @@ export default function LikeButton({ path }: Props) {
 				setShown({ liked: false, count: null });
 			}
 		}
+
+		// 1º punto del localStorage para que el usuario no esté esperando sin nada a que la petición se de
+		const cache = readCache(path); // creamos una variable cache que puede ser null o LikeView
+		if (cache !== null) {
+			// si no es null, queremos que sea eso lo que vea el lector porqeu sería lo mismo
+			// que ya vio en su momento
+			setShown(cache);
+		}
+
 		/*
 			no espero ningún await porque
 				1o: no puedo -> await solo funciona dentro de una función async. 
@@ -194,6 +289,13 @@ export default function LikeButton({ path }: Props) {
 		wanted.current = liked;
 
 		setShown({ liked, count });
+
+		// 3º punto de contacto con la caché. en cualquier acción que se haga donde count != null
+		// significarçia un nuevo estado de la caché por lo que tenemos que guardarla
+		if (count !== null) {
+			saveCache(path, { liked, count });
+		}
+
 		showFeedback(liked);
 
 		// debounce: send solo se ejecuta tras 1 s sin clics.
