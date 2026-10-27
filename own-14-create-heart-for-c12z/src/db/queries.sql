@@ -121,9 +121,9 @@ GROUP BY
 -- ! creo un nuevo rol y asigno permisos específicos para qiue solo pueda hacer SELECT, DELETE e INSERT
 CREATE ROLE my_new_role_name
 WITH
-    LOGIN PASSWORD 'una password segura de mas de 20 digitos de número y letras y sin caracteres especiales porque se rompe'
+    LOGIN PASSWORD 'una password segura de mas de 20 digitos de número y letras y sin caracteres especiales porque se rompe';
 
 GRANT
 SELECT, DELETE,
 INSERT
-    ON tabla_que_necesites_o_tengas TO nombre_del_role_que_quieres_que_lo_tenga
+    ON tabla_que_necesites_o_tengas TO nombre_del_role_que_quieres_que_lo_tenga;
