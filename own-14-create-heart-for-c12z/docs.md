@@ -2,7 +2,7 @@
 
 - **autor:** chema
 - **fecha:** 07/10/2026
-- **ultima actualización:** 08/10/2026
+- **ultima actualización:** 27/10/2026
 
 ## contexto y problema que resuelve
 
@@ -399,7 +399,16 @@ si una petición de dar o quitar like falla, el corazón se queda como el lector
 
 - **seguridad**
 
-  el riesgo principal es que alguien infle los likes y aunque el debounce no protege de esto porque vive en el frontend y un script se lo salta, la defensa real es una regla de rate limit en cloudflare (WAF) sobre /api/likes/*, por ip, de 10 peticiones cada dos minutos en PUT/DELETE y 20 para GET. son pocas pero tampoco debería hacerle falta más, si es un troll lo corto rápido y si es un bot, aún más rápido. no evita del todo el abuso, pero lo hace lento y caro, y para un botón de like una vez, si todo va bien, es suficiente.
+  el riesgo principal es que alguien infle los likes y aunque el debounce no protege de esto porque vive en el frontend y un script se lo salta, la defensa real es una regla de rate limit en cloudflare (WAF) sobre /api/likes/*, por ip, de **20 peticiones cada 10 segundos, bloqueo de 10 segundos**, contando GET, PUT y DELETE juntos. no evita del todo el abuso, pero lo hace más lento, y para un botón de like, si todo va bien, es suficiente.
+
+  ~~10 peticiones cada dos minutos en PUT/DELETE y 20 para GET~~ (plan inicial): no cabe en el plan free de cloudflare (2026-10-27), que solo permite 1 regla, ventana y bloqueo fijos de 10 s, contar por ip y filtrar solo por path (no por método). separar GET de PUT/DELETE o usar ventanas de minutos necesita business. ([límites por plan](https://developers.cloudflare.com/waf/rate-limiting-rules/))
+
+  por qué 20: un lector rápido hace unas 5 peticiones en 10 s (home → `?paths=` 1, abrir un libro → GET 1, varios clics → 1 PUT/DELETE por el debounce, volver → 1, otro libro → 1). con una ip compartida (wifi de uni/oficina, CGNAT del móvil) pueden ser 3 lectores a la vez → 15. un falso positivo es caro: si se bloquea un PUT, `send` no reintenta y el like se pierde sin aviso, así que prefiero margen.
+
+  riesgos aceptados con este límite:
+  - una ventana de 10 s frena ráfagas, no un ritmo lento: un bot a 1 petición cada 3 s nunca se bloquea, y a 20/10 s una ip puede llegar a ~172.000 peticiones/día.
+  - un PUT sin cookie crea un uuid nuevo y por tanto un like nuevo: un script sin cookies infla de 1 en 1. el rate limit solo lo ralentiza; si pasa, la defensa tendría que ir en la app (trabajo futuro).
+  - el rate limit no protege las horas de neon: con 1 petición cada < 5 min el compute no se duerme nunca. eso lo limita el autoscaling de neon fijado en 0.25 CU en main y dev (plan free: 100 CU-h/mes → 400 h; al agotarlas el compute se suspende hasta el mes siguiente y solo se apagan los likes).
 
   la cookie visitor es HttpOnly, así que ningún script de la página puede leerla aunque hubiera un XSS, y SameSite=Lax impide que otra web lance un PUT o DELETE en nombre del lector, porque el navegador no envía la cookie en esas peticiones desde otro sitio.
 
@@ -473,7 +482,7 @@ antes de tocar nada de likes, conviene un refactor pequeño en c12z: hoy cada co
 3. **función de path válidos**: a partir del mapa, `getCollection()` de cada colección y un `Set` de paths, calculado una vez a nivel de módulo. las secciones válidas son los valores del mapa.
 4. **endpoints**: `src/pages/api/likes/[...path].ts` (GET, PUT, DELETE) y `src/pages/api/likes/index.ts` (`?paths=` y `?section=`), con `prerender = false` y `no-store`. probarlos con `curl` o un archivo `.http` antes de tener frontend.
 5. **componentes**: `Heart`, `LikeCount` y `LikeButton`, en ese orden.
-6. **cloudflare**: la regla de rate limit, solo cuando todo funcione en producción.
+6. **cloudflare**: la regla de rate limit (1 regla, path `/api/likes/*`, 20 peticiones / 10 s por ip, bloqueo 10 s), solo cuando todo funcione en producción.
 
 ### decisiones pendientes antes de empezar
 
